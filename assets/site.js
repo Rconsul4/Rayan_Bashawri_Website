@@ -51,25 +51,24 @@ function seg(el, pick) {
 }
 
 /* ---------- cards: the example flows out of the card you point at or tap ---------- */
-const popCards = $$('.card[data-pop],.term');
+const popCards = $$('.card[data-pop]');
 if (popCards.length) {
   const pop = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'pop', id: 'pop' }));
   pop.setAttribute('role', 'status');
   let on = null, pinned = false, wait = 0;
   const place = () => {
-    if (on.matches('.term')) { const r = on.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, x = clamp(r.left - 21, 16, innerWidth - w - 16), up = r.bottom + 10 + h > innerHeight - 16; pop.style.left = x + 'px'; pop.style.top = (up ? r.top - 10 - h : r.bottom + 10) + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px ${up ? '100%' : '0'}`; return; }
     const r = on.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, g = 13;
     let x = r.right - 34, y = r.top + 21, ox = '0', oy = '34px';
     if (x + w > innerWidth - 16) { x = clamp(r.right - w, 16, innerWidth - w - 16); ox = '90%'; y = r.bottom - g; oy = '0';
       if (y + h > innerHeight - 16) { y = r.top - h + g; oy = '100%'; } }
     pop.style.left = x + 'px'; pop.style.top = clamp(y, 76, Math.max(76, innerHeight - h - 16)) + 'px'; pop.style.transformOrigin = `${ox} ${oy}`;
   };
-  const hide = () => { clearTimeout(wait); pop.classList.remove('show'); on?.classList.remove('on'); (on?.matches('.term') ? on : $('.see', on || document))?.setAttribute('aria-expanded', 'false'); on = null; pinned = false; };
+  const hide = () => { clearTimeout(wait); pop.classList.remove('show'); on?.classList.remove('on'); $('.see', on || document)?.setAttribute('aria-expanded', 'false'); on = null; pinned = false; };
   const show = c => {
     clearTimeout(wait); if (on === c) return; hide(); on = c; c.classList.add('on');
-    const word = c.matches('.term'); (word ? c : $('.see', c)).setAttribute('aria-expanded', 'true');
-    pop.replaceChildren(Object.assign(document.createElement('strong'), { textContent: (word ? c : $('h3', c)).textContent }), word ? c.dataset.more : $('.more', c).textContent);
-    pop.classList.toggle('light', word && !!c.closest('.navy') && !c.closest('.paper')); place(); pop.classList.add('show');
+    $('.see', c).setAttribute('aria-expanded', 'true');
+    pop.replaceChildren(Object.assign(document.createElement('strong'), { textContent: $('h3', c).textContent }), $('.more', c).textContent);
+    place(); pop.classList.add('show');
   };
   const later = () => { clearTimeout(wait); if (!pinned) wait = setTimeout(hide, 140); };
   popCards.forEach(c => {
@@ -93,31 +92,13 @@ $$('.inwords').forEach(box => {
   }));
 });
 
-/* ---------- personality: loose ideas become a ranked list ---------- */
-$$('.ideas').forEach(list => {
-  const items = $$('li', list); let ranked = false;
-  const loose = [[.02, .06], [.5, .0], [.2, .27], [.62, .34], [.0, .52], [.42, .6], [.12, .82]];
-  const lay = () => {
-    const W = list.clientWidth, H = list.clientHeight; if (!W) return;
-    list.classList.toggle('ranked', ranked);
-    items.forEach((li, i) => {
-      const rank = +li.dataset.rank, [a, b] = loose[i];
-      li.style.width = ranked ? Math.max(W * (1 - (rank - 1) * .07), 200) + 'px' : '';
-      const w = li.offsetWidth;
-      li.style.transform = ranked ? `translate(0,${(rank - 1) * 58}px)` : `translate(${clamp(a * W, 0, Math.max(0, W - w - 8))}px,${b * H}px) rotate(${[-4, 3, 2, -3, 4, -2, 3][i]}deg)`;
-    });
-  };
-  seg($('.seg', list.parentNode.parentNode), b => { ranked = b.dataset.v === 'plan'; lay(); });
-  new ResizeObserver(lay).observe(list);
-});
-
 /* ---------- arriving: titles rise word by word, rows and blocks come up as the page reaches them ---------- */
 $$('.intro h1,.hero h1,.band h2,.say-step h2,.foot h2').forEach(h => {
   const words = h.textContent.trim().split(/\s+/); h.setAttribute('aria-label', words.join(' ')); 
   h.replaceChildren(...words.flatMap((t, i) => { const w = document.createElement('span'), s = w.appendChild(document.createElement('span')); w.className = 'w'; w.setAttribute('aria-hidden', 'true'); s.textContent = t; s.style.setProperty('--i', i); return i ? [' ', w] : [w]; }));
 });
 if (!still.matches && 'IntersectionObserver' in window) {
-  const blocks = $$('.head p,.head .seg,.hero .lead,.hero .text>p:not(.lead),.hero .row,.intro .lead,.intro .row,.card,.words>div,.quote,.sheet>p,.sheet>h2,.job,.aside>div:not(.dotart),.chips li,.ideas,.foot p,.foot nav a,.told,.keys');
+  const blocks = $$('.head p,.head .seg,.hero .lead,.hero .text>p:not(.lead),.hero .row,.intro .lead,.intro .row,.card,.words>div,.quote,.sheet>p,.sheet>h2,.job,.aside>div:not(.dotart),.chips li,.foot p,.foot nav a,.told');
   const all = [...blocks, ...$$('.intro h1,.hero h1,.band h2,.foot h2')], seen = new IntersectionObserver(es => {
     let n = 0; es.filter(e => e.isIntersecting || e.boundingClientRect.height && e.boundingClientRect.top < 0).forEach(({ target: t }) => { seen.unobserve(t); if (!/^H/.test(t.tagName)) t.style.setProperty('--i', Math.min(n++, 6)); requestAnimationFrame(() => t.classList.remove('wait'));
       t.addEventListener('transitionend', e => e.target === t && t.classList.remove('come')); });
