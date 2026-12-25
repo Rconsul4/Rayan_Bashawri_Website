@@ -2,36 +2,7 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion:reduce)');
-const root = document.documentElement;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-/* ---------- light and dark, opening as a circle from the button ---------- */
-$$('.theme').forEach(b => b.onclick = () => {
-  const now = root.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
-  const next = now === 'dark' ? 'light' : 'dark';
-  const set = () => { root.dataset.theme = next; try { localStorage.setItem('theme', next); } catch {} };
-  if (!document.startViewTransition || still.matches) return set();
-  const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-  document.startViewTransition(set).ready.then(() => root.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), innerHeight)}px at ${x}px ${y}px)`] },
-    { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-});
-
-/* ---------- menu: a highlight that slides under the links ---------- */
-$$('.top').forEach(top => {
-  const box = $('.links', top), btn = $('.menu', top), pill = box.appendChild(document.createElement('i'));
-  const close = () => { box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
-  btn.onclick = () => btn.setAttribute('aria-expanded', box.classList.toggle('open'));
-  box.addEventListener('click', e => e.target.closest('a') && close());
-  document.addEventListener('click', e => top.contains(e.target) || close());
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) { close(); btn.focus(); } });
-  const go = a => { pill.style.opacity = a ? 1 : 0; if (a) { pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft}px)`; } };
-  const rest = () => go($('[aria-current]', box));
-  $$('a', box).forEach(a => { a.onpointerenter = () => go(a); a.onfocus = () => go(a); });
-  box.onpointerleave = rest; box.addEventListener('focusout', rest);
-  new ResizeObserver(rest).observe(box);
-  document.fonts?.ready.then(rest);
-});
 
 /* ---------- a row of choices with a sliding fill ---------- */
 function seg(el, pick) {

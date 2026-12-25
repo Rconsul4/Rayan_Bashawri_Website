@@ -55,10 +55,12 @@ const pictures = {
 /* pictures drawn dot by dot: rows of dots along a six-sided line */
 const six = (cx, cy, R, count, key, part, out) => { for (let i = 0; i < count; i++) { const u = i / count * 6, k = Math.floor(u), t = u - k, a = k * Math.PI / 3 - Math.PI / 2, b = a + Math.PI / 3; out.push([cx + mix(Math.cos(a), Math.cos(b), t) * R, cy + mix(Math.sin(a), Math.sin(b), t) * R, key, part]); } };
 const made = {
+  /* seven hexagons that make one: six at the corners, one in the middle, and arrows that say which way to go */
   comb() {
-    const pts = [], R = 16.6, w = R * 1.732 + 2.6;
-    [[0, 0], [-.5, -.866], [.5, -.866], [1, 0], [.5, .866], [-.5, .866], [-1, 0]].forEach(([x, y], i) => { const cx = 50 + x * w, cy = 50 + y * w; six(cx, cy, R, 54, i ? SKY : RED, i + 1, pts); six(cx, cy, R - 1.9, 48, i ? SKY : RED, i + 1, pts); });
-    return { pts, s: 1.9 };
+    const pts = [], R = 14.5, D = 32.4, at = k => [50 + Math.cos((k * 60 - 90) * Math.PI / 180) * D, 50 + Math.sin((k * 60 - 90) * Math.PI / 180) * D];
+    [[50, 50], ...[0, 1, 2, 3, 4, 5].map(at)].forEach(([x, y], i) => { six(x, y, R, 48, i ? SKY : RED, i + 1, pts); six(x, y, R - 1.8, 42, i ? SKY : RED, i + 1, pts); });
+    for (let k = 0; k < 6; k++) { const [x0, y0] = at(k), [x1, y1] = at(k + 1), a = Math.atan2(y1 - y0, x1 - x0), x = (x0 + x1) / 2, y = (y0 + y1) / 2; for (let n = -2; n <= 2; n++) { const u = 1.4 - Math.abs(n) * 1.3, v = n * 1.45; pts.push([x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v, AMBER, 0]); } }
+    return { pts, s: 1.8 };
   },
   /* four stops on the way up, joined by a row of dots */
   path() {
@@ -92,7 +94,7 @@ const scene = (N, name, { more, paper } = {}) => {
   return {
     paper, move: more && more.move, place(art, pal) {
       const out = pts.map(([x, y, c, k, spare]) => ({ x: art.x + x * art.s, y: art.y + y * art.s, r: s * art.s * .41, c: pal[c], a: spare ? 0 : 1, k, z: 1 - Math.hypot(x - 50, y - 50) / 60 }));
-      seeds.forEach((q, i) => { const p = { x: art.x + q[0] * 100 * art.s, y: art.y, r: s * art.s * .3, c: pal[more.c], a: 1, k: more.k, z: 0, q, i }; more.move(p, 0, art); out.push(p); });
+      seeds.forEach((q, i) => { const p = { x: art.x + q[0] * 100 * art.s, y: art.y, r: s * art.s * (more.r || .3), c: pal[more.c], a: 1, k: more.k, z: 0, q, i }; more.move(p, 0, art); out.push(p); });
       return tidy(out);
     }
   };
@@ -109,7 +111,7 @@ const floors = {
   drop: (x, z, d, t) => { const h = Math.sin(x * 5 + t * .8) * .5 + Math.sin(z * 7 - t * .9 + x * 2) * .5; return [h * .38, h > .62 ? AMBER : SKY, .6 + h * .35]; },
   knight: (x, z) => { const on = (Math.floor(x * 6 + 20) + Math.floor(z * 3.99)) % 2; return [on * .06, on ? PALE : DEEP, on ? .9 : .35]; },
   mark: (x, z, d, t) => { const a = Math.floor(x * 9), b = Math.floor(z * 2.99), k = hash(a, b); return k < .45 ? [0, DEEP, .5] : [k * (1.05 + Math.sin(t * .7 + k * 40) * .22), [WHITE, RED, AMBER, SKY][Math.floor(k * 97) % 4], .85]; },
-  comb: (x, z, d, t) => { const h = ring(d, .25 + (t * .16) % 1.4, .12); return [h * .4, h > .45 ? RED : SKY, .5 + h * .4]; },
+  comb: (x, z, d, t) => { const a = (x - Math.abs(z - .5) * -.5 - t * .22 + 90) % .5, on = a < .13; return [(x + 1) * .22 + (on ? .1 : 0), on ? RED : SKY, on ? .95 : .4]; },
   envelope: (x, z, d, t) => { const h = ring(d, (t * .3) % 2, .09); return [h * .5 + Math.sin(x * 4 + t * .4) * .08, h > .4 ? RED : DEEP, .55 + h * .5]; },
   rings: (x, z, d, t) => [Math.sin(d * 15 - t * 1.1) * .22, [RED, PALE, SKY, DEEP][Math.min(3, Math.floor(d * 2.4))], .75],
   compass: (x, z) => { const h = (1 - Math.abs(Math.sin(x * 4.2 + z * 1.4 + 1))) ** 1.5 * (1.15 - z) + (1 - Math.abs(Math.sin(x * 9 + 2))) * .22 * (1 - z); return [h, h > .85 ? RED : h > .45 ? PALE : SKY, .7]; },
@@ -119,35 +121,49 @@ const floors = {
   briefcase: (x, z, d, t) => { const a = Math.floor(x * 16), b = Math.floor(z * 3.99), h = (Math.sin(t * .9 + hash(a, b) * 60) + 1) * .3; return [h, h > .5 ? AMBER : h > .3 ? PALE : SKY, .5 + h]; },
   pencil: (x, z, d, t) => { const row = Math.floor(z * 12.99), on = row % 3 === 1, to = (t * .22 + row * .27) % 1.6 * 2 - 1; return [on && x < to ? Math.sin(x * 34 + row) * .16 : 0, on && Math.abs(x - to) < .04 ? RED : on ? SKY : PALE, on ? x < to ? 1 : .22 : .22]; }
 };
-/* where the loose bubbles gather, as shares of the page */
-const skies = {
-  cloud: (p, W, H) => { const k = p.n % 5, c = [[.08, .13, .1], [.2, .08, .12], [.4, .12, .1], [.86, .07, .1], [.97, .14, .09]][k], a = p.q * 6.283, r = Math.sqrt(p.w); return [c[0] + Math.cos(a) * r * c[2], c[1] + Math.sin(a) * r * .07]; },
-  flight: p => { const u = p.q; return p.w > .45 ? [u, .5 + (p.w - .72) * 1.7] : [u, .16 - Math.sin(u * 3.1416) * .12 + Math.sin(u * 9) * .015]; },
-  sun: p => { const a = p.q * 6.283, r = p.w > .5 ? 1 : p.w * 1.6; return [.42 + Math.cos(a) * r * .06, .15 + Math.sin(a) * r * .1]; },
-  open: p => [p.q, p.w]
+/* the things that float around a picture, each one line in a square of 24, drawn with bubbles */
+const things = {
+  drop: 'M12 2C15 8 19 11 19 16A7 7 0 0 1 5 16C5 11 9 8 12 2Z', cloud: 'M6 19A4.5 4.5 0 0 1 6 10A6 6 0 0 1 17 8A5.500 5.500 0 0 1 18 19Z', policy: 'M5 2H15L20 7V22H5ZM9 11H16M9 16H16', car: 'M2 17V12L5 11L8 6H16L19 11L22 12V17ZM5 19A2 2 0 0 0 9 19M15 19A2 2 0 0 0 19 19',
+  tag: 'M2 4H13L22 12L13 20H2ZM5.500 12A1.500 1.500 0 1 0 8.500 12A1.500 1.500 0 1 0 5.500 12', box: 'M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22', bag: 'M4 8H20L21.500 22H2.500ZM8 8A4 5 0 0 1 16 8', percent: 'M19 3L5 21M4 6A3 3 0 1 0 10 6A3 3 0 1 0 4 6M14 18A3 3 0 1 0 20 18A3 3 0 1 0 14 18',
+  barrel: 'M5 3H19V21H5ZM5 9H19M5 15H19', globe: 'M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M2 12H22M12 2A5 10 0 0 0 12 22A5 10 0 0 0 12 2', pawn: 'M12 2A4 4 0 0 1 14.500 9L16 18H19V22H5V18H8L9.500 9A4 4 0 0 1 12 2Z', rook: 'M4 3H8V6H10V3H14V6H16V3H20V9H17L18 18H20V22H4V18H6L7 9H4Z',
+  bars: 'M3 21V13H7V21ZM10 21V4H14V21ZM17 21V9H21V21Z', hexagon: 'M12 2L20.700 7V17L12 22L3.300 17V7Z', onward: 'M3 4L11 12L3 20M12 4L20 12L12 20', letter: 'M2 5H22V19H2ZM2 5L12 13L22 5', plane: 'M2 12L22 3L15 21L11 14ZM11 14L22 3', speech: 'M3 4H21V16H11L6 21V16H3Z',
+  tower: 'M5 22V3H19V22ZM9 8H15M9 13H15M9 18H15', coin: 'M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12', flag: 'M5 22V3H20L15 8L20 13H5', up: 'M12 22V3M5 10L12 3L19 10', bolt: 'M14 2L5 13H11L9 22L19 9H13Z', waves: 'M1 8Q4 3 7 8T13 8T19 8T23 7M1 17Q4 12 7 17T13 17T19 17T23 16',
+  leaf: 'M4 20C3 9 10 3 21 3C21 14 15 21 4 20ZM4 20L14 10', code: 'M8 5L1 12L8 19M16 5L23 12L16 19', store: 'M4 6A8 3 0 0 1 20 6A8 3 0 0 1 4 6V18A8 3 0 0 0 20 18V6M4 12A8 3 0 0 0 20 12', table: 'M2 4H22V20H2ZM2 10H22M9 4V20', gear: 'M10 2H14L15 6L19 4.500L21 8L18 11V13L21 16L19 19.500L15 18L14 22H10L9 18L5 19.500L3 16L6 13V11L3 8L5 4.500L9 6Z'
 };
-const airOf = { umbrella: 'cloud', shield: 'cloud', envelope: 'flight', sprout: 'sun' };
+const airOf = {
+  '': ['umbrella', 'tag', 'drop', 'pawn', 'hexagon'], umbrella: ['cloud', 'policy', 'drop', 'cloud', 'car', 'drop'], trolley: ['tag', 'box', 'percent', 'bag'], drop: ['drop', 'barrel', 'globe'], knight: ['pawn', 'rook'], mark: ['hexagon', 'bars'], comb: ['onward'], envelope: ['letter', 'speech', 'plane'],
+  rings: ['coin', 'tower', 'hexagon'], compass: ['flag', 'up'], shield: ['bolt', 'cloud', 'waves'], sprout: ['leaf', 'coin', 'leaf', 'up'], path: ['tower', 'up', 'flag'], briefcase: ['code', 'store', 'bars', 'table'], pencil: ['gear', 'policy', 'bars']
+};
+things.umbrella = 'M2 12A10 10 0 0 1 22 12ZM12 12V19A2.500 2.500 0 0 1 7 19';
+const EACH = 38, traced = {}, trace = name => traced[name] ||= (() => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); l.setAttribute('d', things[name]); const len = l.getTotalLength(); return Array.from({ length: EACH }, (_, i) => { const q = l.getPointAtLength((i + .5) / EACH * len); return [q.x / 24 - .5, q.y / 24 - .5]; }); })();
 const surroundings = names => {
-  let W = 0, H = 0, ax = 0, all = [], small = false, quiet = 1, sky = 0, base = 0, page = [], front = [];
-  const seat = (p, k) => { const n = names[k], [x, y] = skies[k ? airOf[n] || 'open' : 'open'](p, W, H), roam = !airOf[n] || !k; return [x + (roam ? (hash(p.n, k) - .5) * .16 : 0), y + (roam ? (hash(k, p.n) - .5) * .16 : 0)]; };
+  let W = 0, H = 0, ax = 0, all = [], small = false, quiet = 1, sky = 0, base = 0, page = [], front = [], slots = [], size = 0;
+  /* a bubble of a thing sits on its line; a loose one drifts to another place for every picture */
+  const seat = (p, k, t) => {
+    if (p.thing === undefined) return [(p.q + (hash(p.n, k) - .5) * .16) * W, (p.w + (hash(k, p.n) - .5) * .16) * H];
+    const set = airOf[k ? names[k] : ''] || ['hexagon'], [u, v] = trace(set[p.thing % set.length])[p.d], [at, y] = slots[p.thing], x = !k && !small ? Math.max(at, .43) : at, a = names[k] === 'comb' ? 0 : Math.sin(t * .35 + p.thing * 2) * .16, c = Math.cos(a), n = Math.sin(a);
+    return [x * W + (u * c - v * n) * size + Math.sin(t * .3 + p.thing) * 6, y * H + (u * n + v * c) * size + Math.cos(t * .26 + p.thing * 1.7) * 8];
+  };
   return {
     fit(w, h, art, stacked) {
       W = w; H = h; small = W < 760; quiet = small ? .7 : stacked ? .8 : 1; page = small ? [0, .4, 1, .82] : stacked ? [0, .62, 1, .86] : [0, .24, .37, .74]; ax = (art.x + 50 * art.s) / W * 2 - 1; front = small ? [0, .33, 1, .8] : [.4, .2, .9, .68]; sky = H * (small ? .83 : .765); base = H - (small ? 50 : 84);
-      const C = small ? 26 : Math.round(clamp(W / 26, 34, 58)), R = small ? 9 : 13, air = small ? 44 : 120, r = seeded(21); all = [];
+      const C = small ? 26 : Math.round(clamp(W / 26, 34, 58)), R = small ? 9 : 13, loose = small ? 16 : 40, r = seeded(21); size = small ? 34 : clamp(H * .072, 42, 62);
+      slots = small ? [[.09, .075], [.91, .075], [.07, .3], [.93, .33], [.1, .79], [.9, .79]] : stacked ? [[.07, .06], [.3, .05], [.7, .05], [.93, .07], [.06, .5], [.94, .52], [.3, .57], [.72, .58], [.9, .7]] : [[.05, .1], [.165, .07], [.285, .12], [.395, .07], [.515, .055], [.87, .06], [.965, .13], [.965, .64], [.36, .77], [.05, .75], [.2, .78]]; all = [];
       for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) all.push({ x: ((i + (j % 2) / 2) / (C - .5)) * 2 - 1, z: j / (R - 1), late: r(), h: 0, kx: 0, ky: 0 });
-      for (let n = 0; n < air; n++) { const big = r(); all.push({ air: true, n, q: r(), w: r(), late: r(), size: (small ? .8 : 1.2) + big ** 4 * (small ? 6 : 13), key: [SKY, DEEP, PALE, SKY, RED, SKY, AMBER][n % 7], phase: r() * 6.283 }); }
+      slots.forEach((_, thing) => { for (let d = 0; d < EACH; d++) all.push({ air: true, thing, d, late: r(), size: size * .031, key: [SKY, PALE, SKY, RED, SKY, AMBER][thing % 6], phase: 0 }); });
+      for (let n = 0; n < loose; n++) all.push({ air: true, n, q: r(), w: r(), late: r(), size: (small ? .8 : 1.2) + r() ** 4 * (small ? 5 : 9), key: [SKY, DEEP, PALE, SKY, RED, SKY, AMBER][n % 7], phase: r() * 6.283 });
     },
     draw(g, i, j, f, t, pals, pointer, tilt, dim) {
       t /= 1000; const A = floors[i ? names[i] : 'opening'], B = floors[j ? names[j] : 'opening'], rise = Math.sin(f * Math.PI);
       for (const p of all) {
         const u = ease(clamp(f * 1.5 - p.late * .5, 0, 1)), pal = pals[u > .5 ? 1 : 0]; let x, y, r, a, key, hollow = false;
         if (p.air) {
-          const [x1, y1] = seat(p, i), [x2, y2] = i === j ? [x1, y1] : seat(p, j); x = mix(x1, x2, u); y = mix(y1, y2, u); const edge = Math.max(Math.abs(x - .5), Math.abs(y - .5) * .9) * 2;
-          a = clamp(.2 + edge ** 2 * .6, 0, .8); const q = (u > .5 ? j : i) ? page : front; if (x > q[0] && x < q[2] && y > q[1] && y < q[3] || y > .88) a *= .15; /* quiet behind the words */ x = x * W + Math.sin(t * .3 + p.phase) * 9 - tilt[0] * p.size * 3; y = y * H + Math.cos(t * .23 + p.phase) * 11 - tilt[1] * p.size * 3; r = p.size; key = p.key; hollow = r > 3.4;
+          const own = p.thing !== undefined, [x1, y1] = seat(p, i, t), [x2, y2] = i === j ? [x1, y1] : seat(p, j, t); x = mix(x1, x2, u) / W; y = mix(y1, y2, u) / H; const edge = Math.max(Math.abs(x - .5), Math.abs(y - .5) * .9) * 2;
+          a = own ? .72 : clamp(.12 + edge ** 2 * .45, 0, .6); const q = (u > .5 ? j : i) ? page : front; if (x > q[0] && x < q[2] && y > q[1] && y < q[3] || y > .88) a *= own ? .3 : .15; /* quiet behind the words */ x = x * W + (own ? 0 : Math.sin(t * .3 + p.phase) * 9) - tilt[0] * (own ? 7 : p.size * 3); y = y * H + (own ? 0 : Math.cos(t * .23 + p.phase) * 11) - tilt[1] * (own ? 7 : p.size * 3); r = p.size; key = p.key; hollow = r > 3.4;
         } else {
           const near = p.z ** 1.6, wide = 1.04 + near * .5, X = p.x * wide, d = Math.hypot(p.x - ax, (p.z - .4) * .55), va = A(p.x, p.z, d, t), vb = f > 0 && i !== j ? B(p.x, p.z, d, t) : va;
           const h = mix(va[0], vb[0], u) + rise * Math.sin(p.x * 6 + p.z * 4 + f * 6) * .3; a = mix(va[2], vb[2], u); if (a < .02) continue;
-          a *= .55 + near * .45; key = (u > .5 ? vb : va)[1]; x = W / 2 + X * W / 2 - tilt[0] * (4 + near * 14); y = sky + (base - sky) * near - h * H * (small ? .085 : .17) * (.7 + near * .3); r = (small ? .9 : 1.25) + near * (small ? 1 : 2);
+          a *= .55 + near * .45; key = (u > .5 ? vb : va)[1]; x = W / 2 + X * W / 2 - tilt[0] * (4 + near * 14); y = sky + (base - sky) * near - h * H * (small ? .085 : .17) * (.7 + near * .3); if (quiet < 1 && x < W * .8 && y < page[3] * H) a *= .3; r = (small ? .9 : 1.25) + near * (small ? 1 : 2);
         }
         if (x < -12 || x > W + 12 || !p.air && y > base + 3) continue;
         if (pointer) { const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy) || 1; if (d < 90) { const q = (1 - d / 90) ** 2 * 26; x += dx / d * q; y += dy / d * q; } }
@@ -171,7 +187,7 @@ function field(stage, { N, scenes, box, where, lists = [], told, first, world, o
     [...list.children].forEach((li, n) => {
       const b = el.appendChild(document.createElement('button')), name = li.querySelector('b'), text = li.querySelector('span'); b.type = 'button'; b.className = 'spot ' + (li.dataset.side || ''); b.style.setProperty('--n', n);
       b.p = +li.dataset.p; b.at = [+li.dataset.x, +li.dataset.y]; b.li = li;
-      if (told) b.innerHTML = `<span>${name.textContent}</span>`; else b.innerHTML = `<b${li.dataset.short ? ` data-short="${li.dataset.short}"` : ''}><u>${li.dataset.label || name.textContent}</u></b><span>${text.textContent}</span><i></i>`;
+      if (told) b.innerHTML = `<span>${name.textContent}</span>`; else b.innerHTML = `${el.classList.contains('cells') && n ? `<em>${n}</em>` : ''}<b${li.dataset.short ? ` data-short="${li.dataset.short}"` : ''}><u>${li.dataset.label || name.textContent}</u></b><span>${text.textContent}</span><i></i>`;
       b.onpointerenter = e => e.pointerType === 'mouse' && show(b); b.onpointerleave = () => later(); b.onfocus = () => b.matches(':focus-visible') && show(b); b.onblur = () => later();
       if (opened) b.setAttribute('aria-haspopup', 'dialog');
       b.onclick = e => { e.stopPropagation(); opened ? opened(b, e.detail === 0) : show(b); };
@@ -276,6 +292,8 @@ if (story) {
     return tidy(Array.from({ length: N }, (_, i) => { const c = i % cols, r = Math.floor(i / cols), k = q(); return { x: x0 + (c + (r % 2 ? .75 : .25)) * gap, y: base - r * step, r: small ? .95 : 2, c: pal[k > .93 ? RED : k > .86 ? AMBER : k > .5 ? SKY : DEEP], a: 1, k: 0, z: 0, q: [c / cols, r], base: base - r * step, up: small ? 6 : 15 }; }));
   }, move(p, t) { p.y = p.base - Math.max(0, Math.sin(p.q[0] * 9 - t * .0011)) ** 6 * p.up * (p.q[1] + 1) / 3; } };
   const around = {
+    /* six trains of dots run around the seven hexagons, all the same way, and draw the big one */
+    comb: { n: 220, c: SKY, k: 0, r: .4, move(p, t, art) { const u = p.i / 220 * 6, lead = 1 - (u - t * .00045) % 1, w = (lead + 1) % 1, e = Math.floor(u) % 6, v = u - Math.floor(u), a = e * Math.PI / 3 - Math.PI / 2, b = a + Math.PI / 3; put(art, p, 50 + mix(Math.cos(a), Math.cos(b), v) * 51, 50 + mix(Math.sin(a), Math.sin(b), v) * 51); p.a = .3 + .7 * w ** 3; } },
     /* rain that the umbrella stops */
     umbrella: { n: 110, c: SKY, k: 4, still: () => Array.from({ length: 33 }, (_, i) => [i % 6 * 9 + (i / 6 | 0) % 2 * 4.5, (i / 6 | 0) * 9 + i * 5 % 4 * 1.6, SKY]), move(p, t, art) { const x = -14 + p.q[0] * 128, roof = Math.abs(x - 50) < 43 ? 49 - Math.sqrt(43 * 43 - (x - 50) ** 2) - 2 : 100, y = -14 + (p.q[1] + t * .00022 * (.8 + p.q[2] * .5)) % 1 * 118; put(art, p, x, Math.min(y, roof)); p.a = y >= roof ? 0 : Math.min(1, (y + 14) / 14) * .8; } },
     /* the ground runs under the trolley */
