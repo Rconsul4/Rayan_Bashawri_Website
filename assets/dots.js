@@ -311,7 +311,8 @@ if (story) {
   };
   const scenes = [wave, ...steps.map(s => scene(N, s.dataset.art, { more: around[s.dataset.art], paper: 'paper' in s.dataset }))], LAST = scenes.length - 1, first = steps.map(s => s.dataset.part);
   let pos = 0, active = -1, H = 0; const seg = () => H * .82;
-  const where = () => { const i = Math.min(LAST, Math.floor(pos)); return i === LAST ? [LAST, LAST, 0] : [i, i + 1, clamp((pos - i - .4) / .52, 0, 1)]; };
+  let leap = null; /* a jump over several pictures: the dots go straight from this one to that one */
+  const where = () => { if (leap) return [leap.from, leap.to, leap.f]; const i = Math.min(LAST, Math.floor(pos)); return i === LAST ? [LAST, LAST, 0] : [i, i + 1, clamp((pos - i - .4) / .52, 0, 1)]; };
   const f = field(stage, { N, scenes, where, first: scrollY < 200, world: surroundings(['', ...steps.map(s => s.dataset.art)]), opened: (b, keys) => card.open(b, keys), lists: [null, ...steps.map(s => s.querySelector('.parts'))], box(W, h) {
     H = h; const small = W < 760, stacked = small || tall.matches, gut = Math.max(small ? 16 : 34, (W - 1180) / 2), full = W - gut * 2, wide = stacked ? full : full * .62, lab = small ? 0 : clamp(wide * .22, 118, 165);
     const s = Math.min(wide - lab * 2 - 16, small ? H * (H < 560 ? .29 : .37) : stacked ? H * .46 : H * .64) / 100;
@@ -319,7 +320,7 @@ if (story) {
     return { s, lab, stacked, x: stacked ? W / 2 - 50 * s : W - gut - wide / 2 - 50 * s, y: small ? H * .045 : stacked ? H * .09 : (H - 76 - 100 * s) / 2 + 13 };
   } });
   const read = () => {
-    if (!H) return; pos = clamp((stage.offsetTop - H * .2) / seg(), 0, LAST); const [i, j, t] = where(), now = t > .55 ? j : i;
+    if (!H) return; pos = clamp((stage.offsetTop - H * .2) / seg(), 0, LAST); if (leap) pos = leap.to; const [i, j, t] = where(), now = leap ? leap.to : t > .55 ? j : i;
     if (now !== active) { card.close(); active = now; steps.forEach(s => s.classList.toggle('on', +s.dataset.i === now)); const part = first[Math.max(0, now - 1)]; rail.forEach(b => b.setAttribute('aria-current', b.dataset.part === part)); links.forEach(a => a.hash.slice(1) === (part === 'index' ? '' : part) || a.hash === '#' + part ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); document.querySelector('.links')?.dispatchEvent(new Event('pointerleave')); stage.classList.toggle('begun', now > 0); }
     rail.forEach(b => { const from = first.indexOf(b.dataset.part) + 1, n = first.filter(k => k === b.dataset.part).length; b.style.setProperty('--done', clamp((pos - from + 1) / n, 0, 1)); });
     f.wake();
@@ -332,8 +333,18 @@ if (story) {
   let gliding = 0, goal = 0, arrived = 0, idle = 0, touching = false;
   const land = () => { gliding = 0; arrived = performance.now(); };
   const jump = k => {
-    k = clamp(k, 0, LAST); goal = k; cancelAnimationFrame(gliding); gliding = 0; card.close(); const from = scrollY, way = stop(k) - from, time = Math.min(2000, 900 + Math.abs(way) / seg() * 90); let t0 = 0;
+    k = clamp(k, 0, LAST); const here = near(); goal = k; cancelAnimationFrame(gliding); gliding = 0; leap = null; card.close(); const from = scrollY, way = stop(k) - from, time = Math.min(2000, 900 + Math.abs(way) / seg() * 90); let t0 = 0;
     if (still.matches || Math.abs(way) < 2) { scrollTo({ top: stop(k), behavior: 'instant' }); return land(); }
+    if (Math.abs(k - here) > 1) {
+      /* the stage stays pinned while the page below it moves at once; only the opening is seen to leave or come back */
+      leap = { from: here, to: k, f: 0 };
+      const go = t => {
+        t0 ||= t; const u = clamp((t - t0) / 950, 0, 1); leap.f = u; const top = here && k ? stop(k) : k ? mix(from, H, ease(u)) : mix(H, 0, ease(u));
+        if (u < 1) { scrollTo({ top, behavior: 'instant' }); read(); gliding = requestAnimationFrame(go); return; }
+        leap = null; scrollTo({ top: stop(k), behavior: 'instant' }); land(); read();
+      };
+      gliding = requestAnimationFrame(go); return;
+    }
     const go = t => { t0 ||= t; const u = clamp((t - t0) / time, 0, 1); scrollTo({ top: from + way * ease(u), behavior: 'instant' }); if (u < 1) gliding = requestAnimationFrame(go); else land(); };
     gliding = requestAnimationFrame(go);
   };
