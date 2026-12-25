@@ -41,6 +41,11 @@ const pictures = {
     line(c, 'M50 6 88.500 28V72L50 94 11.500 72V28z', 5.4, SKY, 4);
     shape(c, 'M29 47H40V71H29z', WHITE, 1); shape(c, 'M44.500 33H55.500V71H44.500z', RED, 2); shape(c, 'M60 40H71V71H60z', AMBER, 3);
   },
+  /* a cube seen from its corner is a hexagon: three faces around one core */
+  cube(c) {
+    shape(c, 'M50 5 89 27.500 50 50 11 27.500z', AMBER, 2); shape(c, 'M11 27.500 50 50V95L11 72.500z', SKY, 1); shape(c, 'M89 27.500 50 50V95L89 72.500z', RED, 3);
+    cut(c, () => { line(c, 'M11 27.500 50 50 89 27.500M50 50V95', 5, 0); shape(c, 'M50 28 69 39V61L50 72 31 61V39z', 0); }); shape(c, 'M50 34 64 42V58L50 66 36 58V42z', WHITE, 4);
+  },
   envelope(c) { shape(c, 'M5 20H95V82H5z', SKY, 3); shape(c, 'M5 20H95L50 55z', SKY, 1); cut(c, () => { line(c, 'M5 22 50 56 95 22', 3.4, 0); line(c, 'M6 81 37 48M94 81 63 48', 2.6, 0); disc(c, 50, 54, 12.5, 0); }); disc(c, 50, 54, 9.5, RED, 2); },
   pencil(c) { c.save(); c.translate(50, 50); c.rotate(.62); shape(c, 'M-11-50H11V-41H-11z', RED, 2); shape(c, 'M-11-38H11V20H-11z', AMBER, 1); cut(c, () => shape(c, 'M-4.500-38H-2.500V20H-4.500zM2.500-38H4.500V20H2.500z', 0)); shape(c, 'M-11 23H11L4.200 39H-4.200z', PALE, 3); shape(c, 'M-3.800 41H3.800L0 51z', SKY, 3); c.restore(); },
   compass(c) { c.strokeStyle = ink(SKY, 2); c.lineWidth = 7; c.beginPath(); c.arc(50, 50, 43, 0, 7); c.stroke(); shape(c, 'M70 20 59 59 41 41z', RED, 1); shape(c, 'M30 80 41 41 59 59z', PALE, 1); },
@@ -111,6 +116,7 @@ const floors = {
   drop: (x, z, d, t) => { const h = Math.sin(x * 5 + t * .8) * .5 + Math.sin(z * 7 - t * .9 + x * 2) * .5; return [h * .38, h > .62 ? AMBER : SKY, .6 + h * .35]; },
   knight: (x, z) => { const on = (Math.floor(x * 6 + 20) + Math.floor(z * 3.99)) % 2; return [on * .06, on ? PALE : DEEP, on ? .9 : .35]; },
   mark: (x, z, d, t) => { const a = Math.floor(x * 9), b = Math.floor(z * 2.99), k = hash(a, b); return k < .45 ? [0, DEEP, .5] : [k * (1.05 + Math.sin(t * .7 + k * 40) * .22), [WHITE, RED, AMBER, SKY][Math.floor(k * 97) % 4], .85]; },
+  cube: (x, z, d, t) => { const a = Math.floor(x * 7 + (Math.floor(z * 3.99) % 2) * .5), b = Math.floor(z * 3.99), h = (Math.sin(t * .8 + a * .9 + b * 1.3) + 1) * .3; return [h, h > .5 ? WHITE : [SKY, AMBER, RED][((a + b) % 3 + 3) % 3], .5 + h * .7]; },
   comb: (x, z, d, t) => { const a = (x - Math.abs(z - .5) * -.5 - t * .22 + 90) % .5, on = a < .13; return [(x + 1) * .22 + (on ? .1 : 0), on ? RED : SKY, on ? .95 : .4]; },
   envelope: (x, z, d, t) => { const h = ring(d, (t * .3) % 2, .09); return [h * .5 + Math.sin(x * 4 + t * .4) * .08, h > .4 ? RED : DEEP, .55 + h * .5]; },
   rings: (x, z, d, t) => [Math.sin(d * 15 - t * 1.1) * .22, [RED, PALE, SKY, DEEP][Math.min(3, Math.floor(d * 2.4))], .75],
@@ -131,23 +137,25 @@ const things = {
   leaf: 'M4 20C3 9 10 3 21 3C21 14 15 21 4 20ZM4 20L14 10', code: 'M8 5L1 12L8 19M16 5L23 12L16 19', store: 'M4 6A8 3 0 0 1 20 6A8 3 0 0 1 4 6V18A8 3 0 0 0 20 18V6M4 12A8 3 0 0 0 20 12', table: 'M2 4H22V20H2ZM2 10H22M9 4V20', gear: 'M10 2H14L15 6L19 4.500L21 8L18 11V13L21 16L19 19.500L15 18L14 22H10L9 18L5 19.500L3 16L6 13V11L3 8L5 4.500L9 6Z'
 };
 const airOf = {
-  '': ['umbrella', 'tag', 'drop', 'pawn', 'hexagon'], umbrella: ['cloud', 'policy', 'drop', 'cloud', 'car', 'drop'], trolley: ['tag', 'box', 'percent', 'bag'], drop: ['drop', 'barrel', 'globe'], knight: ['pawn', 'rook'], mark: ['hexagon', 'bars'], comb: ['onward'], envelope: ['letter', 'speech', 'plane'],
+  '': ['umbrella', 'tag', 'drop', 'pawn', 'hexagon'], umbrella: ['cloud', 'policy', 'drop', 'cloud', 'car', 'drop'], trolley: ['tag', 'box', 'percent', 'bag'], drop: ['drop', 'barrel', 'globe'], knight: ['pawn', 'rook'], mark: ['hexagon', 'bars'], cube: ['cube', 'table', 'bars', 'gear'], comb: ['onward'], envelope: ['letter', 'speech', 'plane'],
   rings: ['coin', 'tower', 'hexagon'], compass: ['flag', 'up'], shield: ['bolt', 'cloud', 'waves'], sprout: ['leaf', 'coin', 'leaf', 'up'], path: ['tower', 'up', 'flag'], briefcase: ['code', 'store', 'bars', 'table'], pencil: ['gear', 'policy', 'bars']
 };
+things.cube = 'M12 2L20.700 7V17L12 22L3.300 17V7ZM3.300 7L12 12L20.700 7M12 12V22';
 things.umbrella = 'M2 12A10 10 0 0 1 22 12ZM12 12V19A2.500 2.500 0 0 1 7 19';
 const EACH = 38, traced = {}, trace = name => traced[name] ||= (() => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); l.setAttribute('d', things[name]); const len = l.getTotalLength(); return Array.from({ length: EACH }, (_, i) => { const q = l.getPointAtLength((i + .5) / EACH * len); return [q.x / 24 - .5, q.y / 24 - .5]; }); })();
 const surroundings = names => {
-  let W = 0, H = 0, ax = 0, all = [], small = false, quiet = 1, sky = 0, base = 0, page = [], front = [], slots = [], size = 0;
+  let W = 0, H = 0, ax = 0, all = [], small = false, quiet = 1, sky = 0, base = 0, page = [], front = [], slots = [], entry = [], size = 0;
   /* a bubble of a thing sits on its line; a loose one drifts to another place for every picture */
   const seat = (p, k, t) => {
     if (p.thing === undefined) return [(p.q + (hash(p.n, k) - .5) * .16) * W, (p.w + (hash(k, p.n) - .5) * .16) * H];
-    const set = airOf[k ? names[k] : ''] || ['hexagon'], [u, v] = trace(set[p.thing % set.length])[p.d], [at, y] = slots[p.thing], x = !k && !small ? Math.max(at, .43) : at, a = names[k] === 'comb' ? 0 : Math.sin(t * .35 + p.thing * 2) * .16, c = Math.cos(a), n = Math.sin(a);
+    const set = airOf[k ? names[k] : ''] || ['hexagon'], [u, v] = trace(set[p.thing % set.length])[p.d], [x, y] = (k || small ? slots : entry)[p.thing], a = names[k] === 'comb' ? 0 : Math.sin(t * .35 + p.thing * 2) * .16, c = Math.cos(a), n = Math.sin(a);
     return [x * W + (u * c - v * n) * size + Math.sin(t * .3 + p.thing) * 6, y * H + (u * n + v * c) * size + Math.cos(t * .26 + p.thing * 1.7) * 8];
   };
   return {
     fit(w, h, art, stacked) {
       W = w; H = h; small = W < 760; quiet = small ? .7 : stacked ? .8 : 1; page = small ? [0, .4, 1, .82] : stacked ? [0, .62, 1, .86] : [0, .24, .37, .74]; ax = (art.x + 50 * art.s) / W * 2 - 1; front = small ? [0, .33, 1, .8] : [.4, .2, .9, .68]; sky = H * (small ? .83 : .765); base = H - (small ? 50 : 84);
       const C = small ? 26 : Math.round(clamp(W / 26, 34, 58)), R = small ? 9 : 13, loose = small ? 16 : 40, r = seeded(21); size = small ? 34 : clamp(H * .072, 42, 62);
+      entry = [[.44, .1], [.525, .06], [.61, .11], [.695, .06], [.78, .1], [.87, .06], [.965, .13], [.965, .64], [.46, .76], [.63, .78], [.8, .76]]; /* the opening: clear of the photo */
       slots = small ? [[.09, .075], [.91, .075], [.07, .3], [.93, .33], [.1, .79], [.9, .79]] : stacked ? [[.07, .06], [.3, .05], [.7, .05], [.93, .07], [.06, .5], [.94, .52], [.3, .57], [.72, .58], [.9, .7]] : [[.05, .1], [.165, .07], [.285, .12], [.395, .07], [.515, .055], [.87, .06], [.965, .13], [.965, .64], [.36, .77], [.05, .75], [.2, .78]]; all = [];
       for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) all.push({ x: ((i + (j % 2) / 2) / (C - .5)) * 2 - 1, z: j / (R - 1), late: r(), h: 0, kx: 0, ky: 0 });
       slots.forEach((_, thing) => { for (let d = 0; d < EACH; d++) all.push({ air: true, thing, d, late: r(), size: size * .031, key: [SKY, PALE, SKY, RED, SKY, AMBER][thing % 6], phase: 0 }); });
