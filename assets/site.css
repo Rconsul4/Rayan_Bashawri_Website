@@ -111,6 +111,7 @@ button{cursor:pointer}
 
 /* the story: one pinned stage, eight scenes, 900 dots */
 .story{position:relative}
+.story.held,.story.held canvas{touch-action:pinch-zoom}.story.held .detail{touch-action:pan-y pinch-zoom}
 .stage{--say:var(--brand-amber);--on:#dbe6f0;--strong:#fff;--faint:#a9bccf;--track:#33527a;--past:#8fb4dc;transition:background-color .5s}
 .stage.paper{--say:var(--red);background:var(--canvas);--on:var(--ink-2);--strong:var(--heading);--faint:var(--muted);--track:var(--line-strong);--past:var(--mark)}
 .stage .say-step h2{color:var(--strong)}.stage .say-step p{color:var(--on)}
@@ -141,7 +142,7 @@ button{cursor:pointer}
 .beside .lit span,.beside .spot:hover span{opacity:1;transform:none}.beside .lit b{color:var(--say)}
 .beside i{position:absolute;top:11px;height:4px;width:var(--lead);background:radial-gradient(circle,var(--strong) 1.2px,transparent 1.7px) 0 0/7px 4px repeat-x;opacity:.55;transition:opacity .4s}
 .beside .right i{right:calc(100% + 5px)}.beside .left i{left:calc(100% + 5px)}.beside .lit i{opacity:1}
-.beside u,.cells u{text-decoration:none}.cells.tiny u{display:none}
+.beside u,.cells u{text-decoration:none}.beside b{text-decoration:underline dotted 2px color-mix(in srgb,var(--say) 70%,transparent);text-underline-offset:5px}.beside .spot:hover b{color:var(--say)}.cells.tiny u{display:none}
 .stage .saying{color:var(--on)}
 .saying{position:absolute;margin:0;translate:-50% 0;width:min(340px,100% - 32px);text-align:center;color:var(--on);font-size:1rem;opacity:0;transition:opacity .6s;pointer-events:none;display:none}
 .saying.on{opacity:1}.stage:has(.cells.on) .saying{display:block}
@@ -174,6 +175,22 @@ button{cursor:pointer}
 .come{transition:opacity .5s calc(var(--i,0) * 70ms),translate .6s var(--ease) calc(var(--i,0) * 70ms)}
 .come.wait{opacity:0;translate:0 34px}
 @media print{.come.wait{opacity:1}}
+
+/* the pop-up of a part: over the words on a wide page, a sheet at the foot of a small one */
+.detail{--rim:radial-gradient(circle,var(--red) 1.7px,transparent 2.2px);position:absolute;z-index:6;left:max(34px,calc((100% - 1180px)/2));top:calc(50% - 38px);translate:0 -50%;width:min(420px,40%);max-height:calc(100% - 110px);overflow:auto;overscroll-behavior:contain;background:var(--rim) 13px 0/8px 5px repeat-x,var(--paper);color:var(--ink-2);border-radius:13px;padding:var(--s4);box-shadow:var(--shadow-up);display:grid;gap:var(--s2);justify-items:start;visibility:hidden;opacity:0;transform:scale(.2);transition:transform .24s var(--ease),opacity .16s,visibility 0s .24s}
+:root[data-theme=dark] .detail{border:1px solid var(--line-strong)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .detail{border:1px solid var(--line-strong)}}
+.detail.show{visibility:visible;opacity:1;transform:none;transition:transform .36s var(--ease),opacity .16s}
+.detail.turn>:not(.shut){animation:rise .28s var(--ease)}
+.detail canvas{position:static!important;width:88px!important;height:88px!important;inset:auto}
+.detail .of{font-size:.875rem;color:var(--muted)}.detail h3{font-size:var(--f2);line-height:1.15;outline:none}.detail h3{color:var(--heading)}
+.detail .body{display:grid;gap:var(--s2)}.detail .body p{color:var(--ink-2);line-height:1.6}.detail .body a{color:var(--heading)}
+.detail .shut{position:absolute;right:8px;top:12px;width:44px;height:44px;border:0;background:none;border-radius:var(--r);display:grid;place-items:center;color:var(--ink-2)}.detail .shut:hover{background:var(--soft)}
+.detail .on{border:0;background:none;padding:0;min-height:44px;font-weight:600;color:var(--heading);display:flex;align-items:center;gap:8px;text-align:left}.detail .on[hidden]{display:none}
+.detail .on svg{flex:none;transition:transform .2s var(--ease)}.detail .on.along svg{rotate:-90deg}.detail .on:hover svg{transform:translateY(3px)}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){.detail{left:8px;right:8px;top:auto;bottom:8px;translate:none;width:auto;max-width:600px;margin-inline:auto;max-height:calc(100% - 16px);padding:21px 21px 8px;gap:8px;transform:translateY(105%);opacity:1}.detail canvas{position:absolute!important;right:64px;top:21px;width:55px!important;height:55px!important}.detail .of,.detail h3{padding-right:120px}}
+@media (max-width:760px){.detail{font-size:.9375rem}.detail .body p{line-height:1.5}.detail .body ul{gap:4px;line-height:1.45}}
+@media (min-width:761px) and (max-height:790px){.detail{padding:21px 21px 8px;gap:8px}.detail .body p{line-height:1.5}}
 
 /* opening: the portrait stands on its own white field; the first scene moves under the headline */
 .opening{position:absolute;inset:0 0 auto;height:calc(100vh - 65px);height:calc(100svh - 65px);min-height:440px;display:grid;grid-template-columns:1fr 1.618fr;pointer-events:none}
