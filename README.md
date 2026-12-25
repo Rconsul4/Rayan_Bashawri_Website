@@ -1,16 +1,18 @@
-# Rayan Bashawri Website
+# rayanbashawri.com
 
-This folder is ready for GitHub Pages.
+The personal website of Rayan Bashawri: three plain HTML pages, one stylesheet and one script. There is nothing to build.
 
-## Upload from a Mac
+**It is live from `main`.** GitHub Pages publishes the root of `main`, and `CNAME` points it to `rayanbashawri.com`, so merging into `main` changes the public site.
 
-1. Unzip `Rayan_Bashawri_Website_GitHub_Ready.zip`.
-2. Open the extracted folder.
-3. Upload the files and the `assets` folder to the root of the GitHub repository.
-4. Do not upload the ZIP file itself and do not place the files inside another folder.
-5. Confirm that `index.html` appears at the top level of the repository.
-6. In GitHub, open **Settings**, then **Pages**.
-7. Under **Build and deployment**, choose **Deploy from a branch**.
-8. Select the branch containing the website, usually `main`, and select `/ (root)`.
+| File | Holds |
+| --- | --- |
+| `index.html` | The whole story in one scroll: about, ambition, resume and contact. |
+| `ambition.html`, `resume.html` | The full text of these two parts, for visitors who want to read more. The header and footer repeat in each file, so change them in all three. |
+| `assets/site.css` | The look. Colours are the Hexagon System theme, light or dark as the visitor’s device is set. Layout follows the golden ratio: columns 1.618 to 1, type steps of 1.272, spacing 8, 13, 21, 34, 55, 89. |
+| `assets/dots.js` | The dots that build every picture, on the home page and beside the titles of the other pages. Each picture is a few drawing lines in `pictures`. The notes of its parts are in the page, in the `parts` lists; the text of a part’s pop-up is the `more` block of its note. `floors`, `things` and `airOf` draw the surroundings of each picture. One scroll, swipe or key moves the home page exactly one picture on. |
+| `assets/site.js` | The other movement: titles and rows arriving, pop-out cards. |
+| `assets/inter.woff2` | The typeface, Inter, served from the site itself. |
 
-The included `CNAME` file points to `rayanbashawri.com`. Keep it only when that custom domain is configured in GitHub Pages and in the domain DNS settings.
+Movement stops for visitors who ask their device for less motion.
+
+To look at it on a computer, run `python3 -m http.server` in this folder and open `http://127.0.0.1:8000`.
