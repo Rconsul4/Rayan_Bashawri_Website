@@ -1,16 +1,16 @@
-# Rayan Bashawri Website
+# rayanbashawri.com
 
-This folder is ready for GitHub Pages.
+The personal website of Rayan Bashawri: five plain HTML pages, one stylesheet and one script. There is nothing to build.
 
-## Upload from a Mac
+**It is live from `main`.** GitHub Pages publishes the root of `main`, and `CNAME` points it to `rayanbashawri.com`, so merging into `main` changes the public site.
 
-1. Unzip `Rayan_Bashawri_Website_GitHub_Ready.zip`.
-2. Open the extracted folder.
-3. Upload the files and the `assets` folder to the root of the GitHub repository.
-4. Do not upload the ZIP file itself and do not place the files inside another folder.
-5. Confirm that `index.html` appears at the top level of the repository.
-6. In GitHub, open **Settings**, then **Pages**.
-7. Under **Build and deployment**, choose **Deploy from a branch**.
-8. Select the branch containing the website, usually `main`, and select `/ (root)`.
+| File | Holds |
+| --- | --- |
+| `index.html`, `ambition.html`, `resume.html`, `cover-letter.html`, `personality.html` | The words of each page. The header and footer repeat in each file, so change them in all five. |
+| `assets/site.css` | The look. Colours are the Hexagon System theme, light and dark. Layout follows the golden ratio: columns 1.618 to 1, type steps of 1.272, spacing 8, 13, 21, 34, 55, 89. |
+| `assets/site.js` | The movement: honeycomb, workbench, board of panels, rings, pop-out cards. |
+| `assets/inter.woff2` | The typeface, Inter, served from the site itself. |
 
-The included `CNAME` file points to `rayanbashawri.com`. Keep it only when that custom domain is configured in GitHub Pages and in the domain DNS settings.
+The figures in the workbench and the board are invented. Movement stops for visitors who ask their device for less motion.
+
+To look at it on a computer, run `python3 -m http.server` in this folder and open `http://127.0.0.1:8000`.
