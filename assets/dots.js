@@ -128,11 +128,11 @@ const skies = {
 };
 const airOf = { umbrella: 'cloud', shield: 'cloud', envelope: 'flight', sprout: 'sun' };
 const surroundings = names => {
-  let W = 0, H = 0, ax = 0, all = [], small = false, quiet = 1, sky = 0, base = 0, page = [];
+  let W = 0, H = 0, ax = 0, all = [], small = false, quiet = 1, sky = 0, base = 0, page = [], front = [];
   const seat = (p, k) => { const n = names[k], [x, y] = skies[k ? airOf[n] || 'open' : 'open'](p, W, H), roam = !airOf[n] || !k; return [x + (roam ? (hash(p.n, k) - .5) * .16 : 0), y + (roam ? (hash(k, p.n) - .5) * .16 : 0)]; };
   return {
     fit(w, h, art, stacked) {
-      W = w; H = h; small = W < 760; quiet = small ? .7 : stacked ? .8 : 1; page = small ? [0, .4, 1, .82] : stacked ? [0, .62, 1, .86] : [0, .24, .37, .74]; ax = (art.x + 50 * art.s) / W * 2 - 1; sky = H * (small ? .83 : .765); base = H - (small ? 50 : 84);
+      W = w; H = h; small = W < 760; quiet = small ? .7 : stacked ? .8 : 1; page = small ? [0, .4, 1, .82] : stacked ? [0, .62, 1, .86] : [0, .24, .37, .74]; ax = (art.x + 50 * art.s) / W * 2 - 1; front = small ? [0, .33, 1, .8] : [.4, .2, .9, .68]; sky = H * (small ? .83 : .765); base = H - (small ? 50 : 84);
       const C = small ? 26 : Math.round(clamp(W / 26, 34, 58)), R = small ? 9 : 13, air = small ? 44 : 120, r = seeded(21); all = [];
       for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) all.push({ x: ((i + (j % 2) / 2) / (C - .5)) * 2 - 1, z: j / (R - 1), late: r(), h: 0, kx: 0, ky: 0 });
       for (let n = 0; n < air; n++) { const big = r(); all.push({ air: true, n, q: r(), w: r(), late: r(), size: (small ? .8 : 1.2) + big ** 4 * (small ? 6 : 13), key: [SKY, DEEP, PALE, SKY, RED, SKY, AMBER][n % 7], phase: r() * 6.283 }); }
@@ -143,7 +143,7 @@ const surroundings = names => {
         const u = ease(clamp(f * 1.5 - p.late * .5, 0, 1)), pal = pals[u > .5 ? 1 : 0]; let x, y, r, a, key, hollow = false;
         if (p.air) {
           const [x1, y1] = seat(p, i), [x2, y2] = i === j ? [x1, y1] : seat(p, j); x = mix(x1, x2, u); y = mix(y1, y2, u); const edge = Math.max(Math.abs(x - .5), Math.abs(y - .5) * .9) * 2;
-          a = clamp(.2 + edge ** 2 * .6, 0, .8); if (x > page[0] && x < page[2] && y > page[1] && y < page[3] || y > .88) a *= .22; /* quiet behind the words */ x = x * W + Math.sin(t * .3 + p.phase) * 9 - tilt[0] * p.size * 3; y = y * H + Math.cos(t * .23 + p.phase) * 11 - tilt[1] * p.size * 3; r = p.size; key = p.key; hollow = r > 3.4;
+          a = clamp(.2 + edge ** 2 * .6, 0, .8); const q = (u > .5 ? j : i) ? page : front; if (x > q[0] && x < q[2] && y > q[1] && y < q[3] || y > .88) a *= .15; /* quiet behind the words */ x = x * W + Math.sin(t * .3 + p.phase) * 9 - tilt[0] * p.size * 3; y = y * H + Math.cos(t * .23 + p.phase) * 11 - tilt[1] * p.size * 3; r = p.size; key = p.key; hollow = r > 3.4;
         } else {
           const near = p.z ** 1.6, wide = 1.04 + near * .5, X = p.x * wide, d = Math.hypot(p.x - ax, (p.z - .4) * .55), va = A(p.x, p.z, d, t), vb = f > 0 && i !== j ? B(p.x, p.z, d, t) : va;
           const h = mix(va[0], vb[0], u) + rise * Math.sin(p.x * 6 + p.z * 4 + f * 6) * .3; a = mix(va[2], vb[2], u); if (a < .02) continue;
