@@ -80,8 +80,7 @@ if (popCards.length) {
   const place = () => {
     const r = on.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, g = 13;
     let x = r.right - 34, y = r.top + 21, ox = '0', oy = '34px';
-    if (x + w > innerWidth - 16) { x = r.left - w + 8; ox = '100%'; }
-    if (x < 16) { x = clamp(r.left, 16, innerWidth - w - 16); ox = '50%'; y = r.bottom - g; oy = '0';
+    if (x + w > innerWidth - 16) { x = clamp(r.right - w, 16, innerWidth - w - 16); ox = '90%'; y = r.bottom - g; oy = '0';
       if (y + h > innerHeight - 16) { y = r.top - h + g; oy = '100%'; } }
     pop.style.left = x + 'px'; pop.style.top = clamp(y, 76, Math.max(76, innerHeight - h - 16)) + 'px'; pop.style.transformOrigin = `${ox} ${oy}`;
   };
