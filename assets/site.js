@@ -50,46 +50,26 @@ function seg(el, pick) {
   return set;
 }
 
-/* ---------- honeycomb: the chosen cell rises and pushes its neighbours away ---------- */
-$$('.comb,.letters').forEach(comb => {
-  const cells = $$('.cell', comb), told = $('#' + comb.dataset.tells);
-  const push = c => cells.forEach(o => {
-    if (o.tagName === 'BUTTON') o.setAttribute('aria-pressed', o === c);
-    const dx = o.style.getPropertyValue('--x') - c.style.getPropertyValue('--x'), dy = o.style.getPropertyValue('--y') - c.style.getPropertyValue('--y');
-    const far = Math.hypot(dx, dy) || 1, by = o === c ? 0 : 9 / far;
-    o.style.setProperty('--px', dx / far * by); o.style.setProperty('--py', dy / far * by);
-  });
-  const choose = c => {
-    if (c.getAttribute('aria-pressed') === 'true') return;
-    push(c);
-    told.classList.remove('go'); told.innerHTML = $('template', c).innerHTML; void told.offsetWidth; told.classList.add('go');
-  };
-  push($('[aria-pressed=true]', comb));
-  cells.filter(c => c.tagName === 'BUTTON').forEach(c => {
-    c.onclick = () => choose(c); c.onfocus = () => choose(c);
-    c.onpointerenter = e => e.pointerType === 'mouse' && choose(c);
-  });
-});
-
 /* ---------- cards: the example flows out of the card you point at or tap ---------- */
-const popCards = $$('.card[data-pop]');
+const popCards = $$('.card[data-pop],.term');
 if (popCards.length) {
   const pop = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'pop', id: 'pop' }));
   pop.setAttribute('role', 'status');
   let on = null, pinned = false, wait = 0;
   const place = () => {
+    if (on.matches('.term')) { const r = on.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, x = clamp(r.left - 21, 16, innerWidth - w - 16), up = r.bottom + 10 + h > innerHeight - 16; pop.style.left = x + 'px'; pop.style.top = (up ? r.top - 10 - h : r.bottom + 10) + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px ${up ? '100%' : '0'}`; return; }
     const r = on.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, g = 13;
     let x = r.right - 34, y = r.top + 21, ox = '0', oy = '34px';
     if (x + w > innerWidth - 16) { x = clamp(r.right - w, 16, innerWidth - w - 16); ox = '90%'; y = r.bottom - g; oy = '0';
       if (y + h > innerHeight - 16) { y = r.top - h + g; oy = '100%'; } }
     pop.style.left = x + 'px'; pop.style.top = clamp(y, 76, Math.max(76, innerHeight - h - 16)) + 'px'; pop.style.transformOrigin = `${ox} ${oy}`;
   };
-  const hide = () => { clearTimeout(wait); pop.classList.remove('show'); on?.classList.remove('on'); $('.see', on || document)?.setAttribute('aria-expanded', 'false'); on = null; pinned = false; };
+  const hide = () => { clearTimeout(wait); pop.classList.remove('show'); on?.classList.remove('on'); (on?.matches('.term') ? on : $('.see', on || document))?.setAttribute('aria-expanded', 'false'); on = null; pinned = false; };
   const show = c => {
     clearTimeout(wait); if (on === c) return; hide(); on = c; c.classList.add('on');
-    $('.see', c).setAttribute('aria-expanded', 'true');
-    pop.replaceChildren(Object.assign(document.createElement('strong'), { textContent: $('h3', c).textContent }), $('.more', c).textContent);
-    place(); pop.classList.add('show');
+    const word = c.matches('.term'); (word ? c : $('.see', c)).setAttribute('aria-expanded', 'true');
+    pop.replaceChildren(Object.assign(document.createElement('strong'), { textContent: (word ? c : $('h3', c)).textContent }), word ? c.dataset.more : $('.more', c).textContent);
+    pop.classList.toggle('light', word && !!c.closest('.navy') && !c.closest('.paper')); place(); pop.classList.add('show');
   };
   const later = () => { clearTimeout(wait); if (!pinned) wait = setTimeout(hide, 140); };
   popCards.forEach(c => {
@@ -103,18 +83,6 @@ if (popCards.length) {
   addEventListener('scroll', () => { if (!on) return; const r = on.getBoundingClientRect(); r.bottom < 76 || r.top > innerHeight ? hide() : place(); }, { passive: true });
   addEventListener('resize', () => on && hide());
 }
-
-/* ---------- ambition: rings ---------- */
-$$('.rings').forEach(box => {
-  const told = $('#ringtold'), rs = $$('.ring', box);
-  const choose = r => {
-    if (r.classList.contains('on')) return;
-    const at = rs.indexOf(r);
-    rs.forEach((o, i) => { o.classList.toggle('on', o === r); o.setAttribute('aria-pressed', o === r); $('path', o).style.transform = i < at ? 'scale(1.03)' : ''; });
-    told.classList.remove('go'); told.innerHTML = $('#' + r.dataset.t).innerHTML; void told.offsetWidth; told.classList.add('go');
-  };
-  rs.forEach(r => { r.onclick = r.onfocus = () => choose(r); r.onpointerenter = e => e.pointerType === 'mouse' && choose(r); r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(r); } }; });
-});
 
 /* ---------- the same work in three vocabularies ---------- */
 $$('.inwords').forEach(box => {
@@ -142,4 +110,18 @@ $$('.ideas').forEach(list => {
   seg($('.seg', list.parentNode.parentNode), b => { ranked = b.dataset.v === 'plan'; lay(); });
   new ResizeObserver(lay).observe(list);
 });
+
+/* ---------- arriving: titles rise word by word, rows and blocks come up as the page reaches them ---------- */
+$$('.intro h1,.hero h1,.band h2,.say-step h2,.foot h2').forEach(h => {
+  const words = h.textContent.trim().split(/\s+/); h.setAttribute('aria-label', words.join(' ')); 
+  h.replaceChildren(...words.flatMap((t, i) => { const w = document.createElement('span'), s = w.appendChild(document.createElement('span')); w.className = 'w'; w.setAttribute('aria-hidden', 'true'); s.textContent = t; s.style.setProperty('--i', i); return i ? [' ', w] : [w]; }));
+});
+if (!still.matches && 'IntersectionObserver' in window) {
+  const blocks = $$('.head p,.head .seg,.hero .lead,.hero .text>p:not(.lead),.hero .row,.intro .lead,.intro .row,.card,.words>div,.quote,.sheet>p,.sheet>h2,.job,.aside>div:not(.dotart),.chips li,.ideas,.foot p,.foot nav a,.told,.keys');
+  const all = [...blocks, ...$$('.intro h1,.hero h1,.band h2,.foot h2')], seen = new IntersectionObserver(es => {
+    let n = 0; es.filter(e => e.isIntersecting || e.boundingClientRect.height && e.boundingClientRect.top < 0).forEach(({ target: t }) => { seen.unobserve(t); if (!/^H/.test(t.tagName)) t.style.setProperty('--i', Math.min(n++, 6)); requestAnimationFrame(() => t.classList.remove('wait'));
+      t.addEventListener('transitionend', e => e.target === t && t.classList.remove('come')); });
+  }, { rootMargin: '0px 0px -1% 0px' });
+  blocks.forEach(b => b.classList.add('come')); all.forEach(b => { b.classList.add('wait'); seen.observe(b); });
+}
 }

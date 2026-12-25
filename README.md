@@ -8,8 +8,8 @@ The personal website of Rayan Bashawri: five plain HTML pages, one stylesheet an
 | --- | --- |
 | `index.html`, `ambition.html`, `resume.html`, `cover-letter.html`, `personality.html` | The words of each page. The header and footer repeat in each file, so change them in all five. |
 | `assets/site.css` | The look. Colours are the Hexagon System theme, light and dark. Layout follows the golden ratio: columns 1.618 to 1, type steps of 1.272, spacing 8, 13, 21, 34, 55, 89. |
-| `assets/story.js` | The home page story: 900 dots that become an umbrella, a trolley, an oil drop, a chess knight and the Hexagon mark. Each picture is a few drawing lines in `pictures`. |
-| `assets/site.js` | The other movement: honeycomb, rings, pop-out cards, theme. |
+| `assets/dots.js` | The dots that build every picture, on the home page and beside the titles of the other pages. Each picture is a few drawing lines in `pictures`. The notes of its parts are in the page, in the `parts` lists. |
+| `assets/site.js` | The other movement: titles and rows arriving, pop-out cards, menu, light and dark. |
 | `assets/inter.woff2` | The typeface, Inter, served from the site itself. |
 
 Movement stops for visitors who ask their device for less motion.
