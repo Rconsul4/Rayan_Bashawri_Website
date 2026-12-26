@@ -100,6 +100,8 @@ const minis = {
   flow(c) { line(c, 'M26 17H74V50H26V83H78', 5, PALE, 4); cut(c, () => { shape(c, 'M4 1H48V33H4z', 0); shape(c, 'M52 34H96V66H52z', 0); shape(c, 'M4 67H48V99H4z', 0); }); shape(c, 'M8 5H44V29H8z', SKY, 1); shape(c, 'M56 38H92V62H56z', AMBER, 2); shape(c, 'M8 71H44V95H8z', SKY, 3); disc(c, 84, 83, 9, RED, 5); },
   engine(c) { for (let k = 0; k < 8; k++) { c.save(); c.translate(50, 50); c.rotate(k * Math.PI / 4); shape(c, 'M-8 -49H8V-32H-8z', SKY, 1); c.restore(); } disc(c, 50, 50, 38, SKY, 1); cut(c, () => disc(c, 50, 50, 28, 0)); shape(c, 'M35 30H65V70H35z', WHITE, 2); cut(c, () => shape(c, 'M40 38H60V43H40zM40 49H60V54H40z', 0)); shape(c, 'M40 59H52V65H40z', RED, 3); },
   paths(c) { [16, 50, 84].forEach((y, i) => line(c, `M14 50C44 50 44 ${y} 80 ${y}`, 4.6, PALE, i + 1)); cut(c, () => disc(c, 12, 50, 14, 0)); disc(c, 12, 50, 11, SKY); [16, 50, 84].forEach((y, i) => { cut(c, () => disc(c, 86, y, 16, 0)); disc(c, 86, y, 12, [AMBER, RED, SKY][i], i + 1); }); },
+  /* three tiers of one whole */
+  tiers(c) { shape(c, 'M50 3 64 29H36z', RED, 3); shape(c, 'M33 36H67L81 62H19z', AMBER, 2); shape(c, 'M16 69H84L98 96H2z', SKY, 1); },
   bottles(c) { const one = (x, w, top, k, p) => { const m = x + w / 2; shape(c, `M${m - 5.5} ${top}h11v8h-11z`, WHITE, p); shape(c, `M${m - 5.5} ${top + 11}h11L${x + w} ${top + 24}V88H${x}V${top + 24}z`, k, p); cut(c, () => shape(c, `M${x + 5} ${top + 36}H${x + w - 5}V${top + 42}H${x + 5}z`, 0)); }; one(4, 26, 34, SKY, 1); one(37, 26, 8, RED, 2); one(70, 26, 22, AMBER, 3); shape(c, 'M0 93H100V98H0z', PALE); }
 };
 const turn = (u, v, x, y, a) => [(u - x) * Math.cos(a) - (v - y) * Math.sin(a) + x - u, (u - x) * Math.sin(a) + (v - y) * Math.cos(a) + y - v], beat = (t, at, w = .5) => Math.max(0, Math.sin((t - at) * 3.1416 / w)) * (((t - at) % 1000 + 1000) % 1000 < w ? 1 : 0);
@@ -139,9 +141,10 @@ const motion = {
   flow: (k, u, v, t) => { const now = t * .8 % 4; return k === 4 ? [0, 0, .45 + .55 * clamp(Math.sin((u + v) * .16 - t * 4) * 2, 0, 1)] : [0, 0, .55 + .45 * clamp(1.4 - Math.abs(now - [0, 0, 1, 2, 0, 3][k]) * 1.2, 0, 1)]; },
   engine: (k, u, v, t) => k === 1 ? [...turn(u, v, 50, 50, t * .35), 1] : [0, k === 3 ? Math.sin(t * 2.2) * 1.2 : 0, 1],
   paths: (k, u, v, t) => k ? [0, 0, .38 + .62 * clamp(Math.sin(t * 1.3 - k * 2.094) * 2.4, 0, 1)] : [0, 0, 1],
+  tiers: (k, u, v, t) => [0, -4 * clamp(Math.sin(t * 1.7 - k * 1.05), 0, 1), 1],
   bottles: (k, u, v, t) => k ? [0, -6 * clamp(Math.sin(t * 1.9 - k * 1.05), 0, 1), 1] : [0, 0, 1]
 };
-const journeys = { insurance: ['triangle', 'tool', 'bridge'], retail: ['promotion', 'screen', 'idea'], aramco: ['globe', 'layers', 'leak', 'hub'], valvoline: ['deals', 'folio', 'strait', 'plane', 'contract'], josloc: ['bottles', 'flow', 'engine', 'paths'], services: ['screen', 'price', 'cells', 'summit'], visible: ['lens', 'papers', 'target', 'bell'], optimise: ['sliders', 'shield', 'sprout', 'wrench'], synergy: ['talk', 'truck', 'coins', 'lock'] };
+const journeys = { insurance: ['triangle', 'tool', 'bridge'], retail: ['promotion', 'screen', 'idea'], aramco: ['globe', 'layers', 'leak', 'hub'], valvoline: ['deals', 'folio', 'strait', 'plane', 'contract'], josloc: ['bottles', 'tiers', 'flow', 'engine', 'paths'], services: ['screen', 'price', 'cells', 'summit'], visible: ['lens', 'papers', 'target', 'bell'], optimise: ['sliders', 'shield', 'sprout', 'wrench'], synergy: ['talk', 'truck', 'coins', 'lock'] };
 /* pictures drawn dot by dot: rows of dots along a six-sided line */
 const six = (cx, cy, R, count, key, part, out) => { for (let i = 0; i < count; i++) { const u = i / count * 6, k = Math.floor(u), t = u - k, a = k * Math.PI / 3 - Math.PI / 2, b = a + Math.PI / 3; out.push([cx + mix(Math.cos(a), Math.cos(b), t) * R, cy + mix(Math.sin(a), Math.sin(b), t) * R, key, part]); } };
 const made = {
@@ -435,7 +438,7 @@ if (story) {
     const s = Math.min(wide - lab * 2 - 16, small ? H * (H < 560 ? .29 : .37) : stacked ? H * .46 : H * .64) / 100;
     story.style.height = H + seg() * LAST + H * .3 + 'px'; pos = clamp((stage.offsetTop - H * .2) / seg(), 0, LAST);
     /* where the pictures of a journey stand: under the title, side by side, with room for the words below */
-    const low = small && H < 560, top = Math.round(small ? low ? 24 : H * .055 : H * (stacked ? .13 : .065)), y = top + (small ? low ? 84 : 124 : stacked ? 110 : 97), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 300 : 336 : n > 3 ? W < 1180 ? 396 : 376 : 360))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 20 : 30) }; };
+    const low = small && H < 560, top = Math.round(small ? low ? 24 : H * .055 : H * (stacked ? .13 : .065)), y = top + (small ? low ? 84 : 124 : stacked ? 110 : 97), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 300 : 336 : n > 3 ? W < 1180 ? n > 4 ? 412 : 396 : 376 : 360))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 20 : 30) }; };
     stage.style.setProperty('--journey', top + 'px');
     return { strip, s, lab, stacked, x: (stacked ? W / 2 : rtl ? gut + wide / 2 : W - gut - wide / 2) - 50 * s, y: small ? H * .045 : stacked ? H * .09 : (H - 76 - 100 * s) / 2 + 13 };
   } });
