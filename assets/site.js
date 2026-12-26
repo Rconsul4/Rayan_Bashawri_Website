@@ -2,6 +2,7 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion:reduce)');
+const rtl = document.documentElement.dir === 'rtl';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- a row of choices with a sliding fill ---------- */
@@ -13,7 +14,7 @@ function seg(el, pick) {
   bs.forEach((b, i) => {
     b.onclick = () => set(b);
     if (key === 'aria-selected') b.onkeydown = e => {
-      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      const d = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
       if (d) { const n = bs[(i + d + bs.length) % bs.length]; set(n); n.focus(); }
     };
   });
@@ -29,8 +30,8 @@ if (popCards.length) {
   let on = null, pinned = false, wait = 0;
   const place = () => {
     const r = on.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, g = 13;
-    let x = r.right - 34, y = r.top + 21, ox = '0', oy = '34px';
-    if (x + w > innerWidth - 16) { x = clamp(r.right - w, 16, innerWidth - w - 16); ox = '90%'; y = r.bottom - g; oy = '0';
+    let x = rtl ? r.left + 34 - w : r.right - 34, y = r.top + 21, ox = rtl ? '100%' : '0', oy = '34px';
+    if (x < 16 || x + w > innerWidth - 16) { x = clamp(rtl ? r.left : r.right - w, 16, innerWidth - w - 16); ox = rtl ? '10%' : '90%'; y = r.bottom - g; oy = '0';
       if (y + h > innerHeight - 16) { y = r.top - h + g; oy = '100%'; } }
     pop.style.left = x + 'px'; pop.style.top = clamp(y, 76, Math.max(76, innerHeight - h - 16)) + 'px'; pop.style.transformOrigin = `${ox} ${oy}`;
   };
@@ -63,9 +64,19 @@ $$('.inwords').forEach(box => {
   }));
 });
 
+/* ---------- the other language opens at the same place of the page ---------- */
+if (!$('.story') && $('.lang')) {
+  const marks = $$('main section,.card,.job,.words>div'), id = /^p(\d+)$/.exec(location.hash.slice(1));
+  $('.lang').addEventListener('click', e => { const n = marks.map(m => m.getBoundingClientRect().top < 100).lastIndexOf(true); e.currentTarget.hash = scrollY > 40 && n > 0 ? 'p' + n : ''; });
+  if (id && marks[id[1]]) {
+    const go = () => scrollTo({ top: marks[id[1]].getBoundingClientRect().top + scrollY - 89, behavior: 'instant' }); go(); document.fonts?.ready.then(go);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  }
+}
+
 /* ---------- arriving: titles rise word by word, rows and blocks come up as the page reaches them ---------- */
 $$('.intro h1,.hero h1,.band h2,.say-step h2,.foot h2').forEach(h => {
-  const words = h.textContent.trim().split(/\s+/); h.setAttribute('aria-label', words.join(' ')); 
+  const words = h.textContent.trim().match(rtl ? /[A-Za-z][\w.]*(?:\s+[A-Za-z][\w.]*)*[^\s\w]*|\S+/g : /\S+/g); /* a name in Latin letters stays in one piece on an Arabic page */ h.setAttribute('aria-label', words.join(' ')); 
   h.replaceChildren(...words.flatMap((t, i) => { const w = document.createElement('span'), s = w.appendChild(document.createElement('span')); w.className = 'w'; w.setAttribute('aria-hidden', 'true'); s.textContent = t; s.style.setProperty('--i', i); return i ? [' ', w] : [w]; }));
 });
 if (!still.matches && 'IntersectionObserver' in window) {
