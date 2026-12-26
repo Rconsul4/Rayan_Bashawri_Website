@@ -233,37 +233,41 @@ const surroundings = names => {
 };
 
 /* ---------- the engine: one canvas, its dots, the parts to point at ---------- */
-function field(stage, { N, scenes, box, where, lists = [], told, first, world, opened }) {
+function field(stage, { N, scenes, box, where, lists = [], told, first, world, opened, moved }) {
   const canvas = stage.querySelector('canvas'), g = canvas.getContext('2d'), rnd = seeded(3);
   const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, r: 2, a: 1, d: 1, l: 0, c: [...onNavy[0]], late: rnd(), bend: rnd() - .5, kx: 0, ky: 0 }));
   let W = 0, H = 0, art, places = [], mids = [], seen = true, placed = false, pointer = null, tilt = [0, 0], raf = 0, last = 0, lit = told ? 1 : 0, at = -1, rest = false, wait = 0, tour = 0, kept = null, idle = 0, hush = 1;
+  const picks = {}; /* the step chosen in each journey: it stays lit, and on a phone it is the one whose boxes show */
 
   const saying = told ? null : stage.appendChild(Object.assign(document.createElement('p'), { className: 'saying' })); saying?.setAttribute('aria-hidden', 'true');
   const spots = lists.map(list => {
     if (!list) return null; const el = stage.appendChild(document.createElement('div')); el.className = 'spots ' + (list.dataset.as || 'beside');
     [...list.children].forEach((li, n) => {
-      const b = el.appendChild(document.createElement('button')), name = li.querySelector('b'), text = li.querySelector('span'); b.type = 'button'; b.className = 'spot ' + (li.dataset.side || ''); b.style.setProperty('--n', n);
+      const b = el.appendChild(document.createElement('button')), name = li.querySelector('b'), text = li.querySelector('span'), did = li.querySelector('em') && el.classList.contains('journey'), tools = li.querySelector('small'); b.type = 'button'; b.className = 'spot ' + (li.dataset.side || ''); b.style.setProperty('--n', n);
       b.p = +li.dataset.p; b.at = [+li.dataset.x, +li.dataset.y]; b.li = li;
-      if (told) b.innerHTML = `<span>${name.textContent}</span>`; else b.innerHTML = `${el.classList.contains('cells') && n ? `<em>${n}</em>` : ''}<b${li.dataset.short ? ` data-short="${li.dataset.short}"` : ''}><u>${li.dataset.label || name.textContent}</u></b><span>${text.textContent}</span><i></i>`;
+      if (told) b.innerHTML = `<span>${name.textContent}</span>`; else if (did) b.innerHTML = `<b data-short="${li.dataset.short}"><u>${name.textContent}</u></b><span class="boxes"><span class="box"><strong>What I did</strong>${tools ? `<small>${tools.textContent.split(', ').map(t => `<i>${t}</i>`).join('')}</small>` : ''}<span>${text.textContent}</span></span><span class="box gain"><strong>Business insight</strong><span>${li.querySelector('em').textContent}</span></span></span>`;
+      else b.innerHTML = `${el.classList.contains('cells') && n ? `<em>${n}</em>` : ''}<b${li.dataset.short ? ` data-short="${li.dataset.short}"` : ''}><u>${li.dataset.label || name.textContent}</u></b><span>${text.textContent}</span><i></i>`;
       b.onpointerenter = e => e.pointerType === 'mouse' && show(b); b.onpointerleave = () => later(); b.onfocus = () => b.matches(':focus-visible') && show(b); b.onblur = () => later();
       if (opened) b.setAttribute('aria-haspopup', 'dialog');
-      b.onclick = e => { e.stopPropagation(); opened ? opened(b, e.detail === 0) : show(b); };
+      b.onclick = e => { e.stopPropagation(); press(b, e.detail === 0); };
     });
     return el;
   });
+  /* on a phone the first tap on a step of a journey chooses it, and the next one opens it */
+  const press = (b, keys) => opened && !(W < 760 && b.closest('.journey') && !b.classList.contains('lit')) ? opened(b, keys) : show(b);
   const spotOf = (p, x) => spots[at] && [...spots[at].children].filter(b => b.p === p).sort((a, b) => Math.abs(a.at[0] - x) - Math.abs(b.at[0] - x))[0];
   const show = b => {
-    clearTimeout(wait); clearTimeout(tour); if (kept && kept !== b) return; if (lit === b.p && b.classList.contains('lit')) return; lit = b.p; [...b.parentNode.children].forEach(o => o.classList.toggle('lit', o === b));
+    clearTimeout(wait); clearTimeout(tour); if (kept && kept !== b) return; if (lit === b.p && b.classList.contains('lit')) return; lit = b.p; [...b.parentNode.children].forEach(o => o.classList.toggle('lit', o === b)); if (b.closest('.journey')) { picks[at] = b.p; moved?.(); }
     if (told) { told.classList.remove('go'); told.querySelector('h3').textContent = b.li.querySelector('b').textContent; told.querySelector('p').textContent = b.li.querySelector('span').textContent; void told.offsetWidth; told.classList.add('go'); }
     else { saying.textContent = (b.closest('.tiny') ? b.li.querySelector('b').textContent + '. ' : '') + b.li.querySelector('span').textContent; saying.style.marginTop = b.closest('.tiny') ? '-44px' : ''; saying.classList.toggle('on', !kept && !b.closest('.journey')); }
     wake();
   };
-  const hide = () => { clearTimeout(wait); clearTimeout(tour); if (told || !lit || kept) return; lit = 0; saying.classList.remove('on'); stage.querySelectorAll('.spot.lit').forEach(b => b.classList.remove('lit')); wake(); };
+  const hide = left => { clearTimeout(wait); clearTimeout(tour); if (told || !lit || kept || left !== true && spots[at]?.classList.contains('journey')) return; lit = 0; saying.classList.remove('on'); stage.querySelectorAll('.spot.lit').forEach(b => b.classList.remove('lit')); wake(); };
   const tourOn = () => tour && !stage.querySelector('.spot:hover');
   const later = () => { if (told || !lit) return; clearTimeout(wait); wait = setTimeout(hide, 260); };
   /* once a picture stands, its parts introduce themselves one after another and step back */
   const introduce = () => {
-    clearTimeout(tour); const el = spots[at]; if (told || !el || still.matches) return; const bs = [...el.children], hold = el.classList.contains('cells') ? 1150 : 1900;
+    clearTimeout(tour); const el = spots[at]; if (el?.classList.contains('journey')) return show(el.children[(picks[at] || 1) - 1]); if (told || !el || still.matches) return; const bs = [...el.children], hold = el.classList.contains('cells') ? 1150 : 1900;
     const step = i => { if (i === bs.length) return hide(); show(bs[i]); tour = setTimeout(step, hold, i + 1); }; tour = setTimeout(step, 900, 0);
   };
   /* the part whose pop-up is open stays lifted */
@@ -288,7 +292,7 @@ function field(stage, { N, scenes, box, where, lists = [], told, first, world, o
   };
   const settle = (now, calm) => {
     if (now === at && calm === rest) return;
-    if (now !== at) hide(); at = now; rest = calm; if (!calm) hide(); stage.classList.toggle('paper', !!scenes[now].paper);
+    if (now !== at || !calm) hide(true); at = now; rest = calm; stage.classList.toggle('paper', !!scenes[now].paper);
     spots.forEach((el, k) => el && el.classList.toggle('on', k === now && calm)); if (calm) introduce();
   };
   function frame(t) {
@@ -326,7 +330,7 @@ function field(stage, { N, scenes, box, where, lists = [], told, first, world, o
   const partAt = p => { if (!rest || !spots[at]) return null; let near = (art.s * 5) ** 2, hit = 0; places[at].forEach(q => { if (!q.k || q.q) return; const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (d < near) { near = d; hit = q.k; } }); return hit && spotOf(hit, (p.x - art.x) / art.s); };
   stage.addEventListener('pointermove', e => { pointer = spotAt(e); if (e.pointerType === 'mouse' && e.target === canvas) { const b = partAt(pointer); canvas.style.cursor = b && opened ? 'pointer' : ''; if (b) show(b); else if (!tourOn()) later(); } wake(); }, { passive: true });
   canvas.addEventListener('click', e => {
-    const p = spotAt(e), b = partAt(p); if (b && opened) { e.stopPropagation(); if (e.pointerType !== 'mouse') pointer = null; return opened(b); } if (b && e.pointerType !== 'mouse' && lit !== b.p) { show(b); pointer = null; return; }
+    const p = spotAt(e), b = partAt(p); if (b && opened) { e.stopPropagation(); if (e.pointerType !== 'mouse') pointer = null; return press(b); } if (b && e.pointerType !== 'mouse' && lit !== b.p) { show(b); pointer = null; return; }
     hide(); if (still.matches) return; const size = art.s * 62;
     dots.forEach(o => { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < size) { const q = (1 - d / size) * size * (.5 + o.late); o.kx = dx / d * q; o.ky = dy / d * q; } });
     if (e.pointerType !== 'mouse') pointer = null; wake();
@@ -337,7 +341,7 @@ function field(stage, { N, scenes, box, where, lists = [], told, first, world, o
   new ResizeObserver(measure).observe(stage);
   const repaint = () => { if (art) { places = scenes.map(s => s.place(art, pal(s), W, H)); wake(); } };
   new MutationObserver(repaint).observe(document.documentElement, { attributeFilter: ['data-theme'] }); night.addEventListener('change', repaint);
-  return { measure, wake, keep };
+  return { measure, wake, keep, picked: k => picks[k] || 1, pick: (k, p) => { picks[k] = p; if (k === at && rest) show(spots[k].children[p - 1]); } };
 }
 
 /* ---------- home: the page is one story, moved by the scroll ---------- */
@@ -363,19 +367,25 @@ if (story) {
   let pos = 0, active = -1, H = 0; const seg = () => H * .82;
   let leap = null; /* a jump over several pictures: the dots go straight from this one to that one */
   const where = () => { if (leap) return [leap.from, leap.to, leap.f]; const i = Math.min(LAST, Math.floor(pos)); return i === LAST ? [LAST, LAST, 0] : [i, i + 1, clamp((pos - i - .4) / .52, 0, 1)]; };
-  const f = field(stage, { N, scenes, where, first: scrollY < 200, world: surroundings(['', ...steps.map(s => s.dataset.art)]), opened: (b, keys) => card.open(b, keys), lists: [null, ...steps.map(s => s.querySelector('.parts'))], box(W, h) {
+  const f = field(stage, { N, scenes, where, first: scrollY < 200, world: surroundings(['', ...steps.map(s => s.dataset.art)]), moved: () => mark(), opened: (b, keys) => card.open(b, keys), lists: [null, ...steps.map(s => s.querySelector('.parts'))], box(W, h) {
     H = h; const small = W < 760, stacked = small || tall.matches, gut = Math.max(small ? 16 : 34, (W - 1180) / 2), full = W - gut * 2, wide = stacked ? full : full * .62, lab = small ? 0 : clamp(wide * .22, 118, 165);
     const s = Math.min(wide - lab * 2 - 16, small ? H * (H < 560 ? .29 : .37) : stacked ? H * .46 : H * .64) / 100;
     story.style.height = H + seg() * LAST + H * .3 + 'px'; pos = clamp((stage.offsetTop - H * .2) / seg(), 0, LAST);
     /* where the pictures of a journey stand: under the title, side by side, with room for the words below */
-    const low = small && H < 560, top = Math.round(H * (small ? .1 : stacked ? .21 : .085)), y = top + (small ? low ? 74 : 92 : stacked ? 178 : 142), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 268 : 308 : 270))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 24 : 36) }; };
+    const low = small && H < 560, top = Math.round(small ? low ? 34 : H * .075 : H * (stacked ? .13 : .065)), y = top + (small ? low ? 46 : 80 : stacked ? 110 : 97), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 316 : 342 : 360))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 20 : 30) }; };
     stage.style.setProperty('--journey', top + 'px');
     return { strip, s, lab, stacked, x: stacked ? W / 2 - 50 * s : W - gut - wide / 2 - 50 * s, y: small ? H * .045 : stacked ? H * .09 : (H - 76 - 100 * s) / 2 + 13 };
   } });
+  /* the line at the foot: every picture and every step of a journey is a stop on it */
+  let here = null;
+  const mark = () => {
+    let now = null; rail.forEach(b => { const k = +b.dataset.scene, n = +b.dataset.step, on = k === active && (!n || n === f.picked(k)); if (on) now = b; b.setAttribute('aria-current', on); b.style.setProperty('--done', n && k === active && n < f.picked(k) ? 1 : clamp((pos - k - .06) / .88, 0, 1)); });
+    if (now && now !== here) { const line = now.parentNode; line.scrollTo({ left: now.offsetLeft - (line.clientWidth - now.offsetWidth) / 2, behavior: here && !still.matches ? 'smooth' : 'instant' }); } here = now;
+  };
   const read = () => {
     if (!H) return; pos = clamp((stage.offsetTop - H * .2) / seg(), 0, LAST); if (leap) pos = leap.to; const [i, j, t] = where(), now = leap ? leap.to : t > .55 ? j : i;
-    if (now !== active) { card.close(); active = now; steps.forEach(s => s.classList.toggle('on', +s.dataset.i === now)); const part = first[Math.max(0, now - 1)]; rail.forEach(b => b.setAttribute('aria-current', b.dataset.part === part)); links.forEach(a => a.hash.slice(1) === (part === 'index' ? '' : part) || a.hash === '#' + part ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); document.querySelector('.links')?.dispatchEvent(new Event('pointerleave')); stage.classList.toggle('begun', now > 0); }
-    rail.forEach(b => { const from = first.indexOf(b.dataset.part) + 1, n = first.filter(k => k === b.dataset.part).length; b.style.setProperty('--done', clamp((pos - from + 1) / n, 0, 1)); });
+    if (now !== active) { card.close(); active = now; steps.forEach(s => s.classList.toggle('on', +s.dataset.i === now)); const part = first[Math.max(0, now - 1)]; links.forEach(a => a.hash.slice(1) === (part === 'index' ? '' : part) || a.hash === '#' + part ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); document.querySelector('.links')?.dispatchEvent(new Event('pointerleave')); stage.classList.toggle('begun', now > 0); }
+    mark();
     f.wake();
   };
   addEventListener('scroll', read, { passive: true }); new ResizeObserver(() => requestAnimationFrame(read)).observe(stage);
@@ -412,7 +422,7 @@ if (story) {
     if (sum * d < 0) sum = 0; sum += d; if (Math.abs(sum) >= 10) { sum = 0; step(Math.sign(d)); }
   }, { passive: false });
   let finger = null;
-  story.addEventListener('touchstart', e => { touching = true; finger = e.touches.length === 1 && held() && !reading(e) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  story.addEventListener('touchstart', e => { touching = true; finger = e.touches.length === 1 && held() && !reading(e) && !e.target.closest('.rail') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
   story.addEventListener('touchmove', e => {
     if (!finger || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); const dx = e.touches[0].clientX - finger[0], dy = e.touches[0].clientY - finger[1];
     if (Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) { finger = [0, NaN]; step(-Math.sign(dy)); }
@@ -456,7 +466,7 @@ if (story) {
     return { open, close };
   })();
   const partOf = id => id === 'index' || id === '' ? 0 : first.indexOf(id) + 1;
-  rail.forEach(b => b.onclick = () => jump(first.indexOf(b.dataset.part) + 1));
+  rail.forEach(b => b.onclick = () => { const k = +b.dataset.scene, n = +b.dataset.step; card.close(); if (n) f.pick(k, n); if (k !== near() || gliding) jump(k); });
   story.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); jump(+b.dataset.jump); }));
   /* links to a part of this page travel there, and an address that ends in a part opens on it */
   document.addEventListener('click', e => { const a = e.target.closest('a[href*="#"],.links a,.me'); if (!a || a.pathname !== location.pathname && !/(^|\/)index\.html$/.test(a.pathname) || a.host !== location.host) return; const id = a.hash.slice(1), k = partOf(id); if (k < 0 || k === 0 && id && id !== 'index') return; e.preventDefault(); try { history.replaceState(null, '', k ? '#' + id : location.pathname + location.search); } catch {} jump(k); });
