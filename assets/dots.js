@@ -67,9 +67,9 @@ const made = {
     for (let k = 0; k < 6; k++) { const [x0, y0] = at(k), [x1, y1] = at(k + 1), a = Math.atan2(y1 - y0, x1 - x0), x = (x0 + x1) / 2, y = (y0 + y1) / 2; for (let n = -2; n <= 2; n++) { const u = 1.4 - Math.abs(n) * 1.3, v = n * 1.45; pts.push([x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v, AMBER, 0]); } }
     return { pts, s: 1.8 };
   },
-  /* four stops on the way up, joined by a row of dots */
+  /* five stops on the way up, joined by a row of dots */
   path() {
-    const pts = [], stops = [[14, 88, SKY], [46, 72, AMBER], [40, 40, PALE], [80, 14, RED]];
+    const pts = [], stops = [[14, 88, SKY], [42, 74, AMBER], [34, 47, PALE], [62, 35, SKY], [86, 10, RED]];
     stops.forEach(([x, y, key], i) => { pts.push([x, y, key, i + 1]); for (let k = 1; k < 6; k++) six(x, y, k * 2.2, k * 6, key, i + 1, pts); });
     const way = [...stops, [99, 0]]; way.slice(1).forEach(([x, y], i) => { const [a, b] = way[i], n = Math.round(Math.hypot(x - a, y - b) / 3.4); for (let k = 0; k <= n; k++) { const u = a + (x - a) * k / n, v = b + (y - b) * k / n; if (stops.every(q => Math.hypot(q[0] - u, q[1] - v) > 14)) pts.push([u, v, DEEP, 0]); } });
     return { pts, s: 2.15 };
