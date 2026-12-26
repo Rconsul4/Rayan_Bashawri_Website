@@ -70,6 +70,9 @@ const minis = {
     [[27, 44, RED], [73, 40, AMBER], [55, 84, WHITE]].forEach(([x, y, k], i) => { cut(c, () => disc(c, x, y - 11, 16, 0)); shape(c, `M${x} ${y + 7}C${x - 4} ${y - 2} ${x - 12} ${y - 5} ${x - 12} ${y - 13}A12 12 0 0 1 ${x + 12} ${y - 13}C${x + 12} ${y - 5} ${x + 4} ${y - 2} ${x} ${y + 7}z`, k, i + 1); });
   },
   scales(c) { shape(c, 'M46 14H54V88H46z', PALE); shape(c, 'M28 88H72V96H28z', PALE); line(c, 'M12 22H88', 6, SKY, 1); disc(c, 50, 12, 6, RED); line(c, 'M14 26 4 56M14 26 24 56', 2.6, SKY, 2); line(c, 'M86 26 76 56M86 26 96 56', 2.6, SKY, 3); shape(c, 'M0 57H29Q27 73 14.500 73T0 57z', AMBER, 2); shape(c, 'M71 57H100Q98 73 85.500 73T71 57z', RED, 3); },
+  flow(c) { line(c, 'M26 17H74V50H26V83H78', 5, PALE, 4); cut(c, () => { shape(c, 'M4 1H48V33H4z', 0); shape(c, 'M52 34H96V66H52z', 0); shape(c, 'M4 67H48V99H4z', 0); }); shape(c, 'M8 5H44V29H8z', SKY, 1); shape(c, 'M56 38H92V62H56z', AMBER, 2); shape(c, 'M8 71H44V95H8z', SKY, 3); disc(c, 84, 83, 9, RED, 5); },
+  engine(c) { for (let k = 0; k < 8; k++) { c.save(); c.translate(50, 50); c.rotate(k * Math.PI / 4); shape(c, 'M-8 -49H8V-32H-8z', SKY, 1); c.restore(); } disc(c, 50, 50, 38, SKY, 1); cut(c, () => disc(c, 50, 50, 28, 0)); shape(c, 'M35 30H65V70H35z', WHITE, 2); cut(c, () => shape(c, 'M40 38H60V43H40zM40 49H60V54H40z', 0)); shape(c, 'M40 59H52V65H40z', RED, 3); },
+  paths(c) { [16, 50, 84].forEach((y, i) => line(c, `M14 50C44 50 44 ${y} 80 ${y}`, 4.6, PALE, i + 1)); cut(c, () => disc(c, 12, 50, 14, 0)); disc(c, 12, 50, 11, SKY); [16, 50, 84].forEach((y, i) => { cut(c, () => disc(c, 86, y, 16, 0)); disc(c, 86, y, 12, [AMBER, RED, SKY][i], i + 1); }); },
   bottles(c) { const one = (x, w, top, k, p) => { const m = x + w / 2; shape(c, `M${m - 5.5} ${top}h11v8h-11z`, WHITE, p); shape(c, `M${m - 5.5} ${top + 11}h11L${x + w} ${top + 24}V88H${x}V${top + 24}z`, k, p); cut(c, () => shape(c, `M${x + 5} ${top + 36}H${x + w - 5}V${top + 42}H${x + 5}z`, 0)); }; one(4, 26, 34, SKY, 1); one(37, 26, 8, RED, 2); one(70, 26, 22, AMBER, 3); shape(c, 'M0 93H100V98H0z', PALE); }
 };
 const turn = (u, v, x, y, a) => [(u - x) * Math.cos(a) - (v - y) * Math.sin(a) + x - u, (u - x) * Math.sin(a) + (v - y) * Math.cos(a) + y - v], beat = (t, at, w = .5) => Math.max(0, Math.sin((t - at) * 3.1416 / w)) * (((t - at) % 1000 + 1000) % 1000 < w ? 1 : 0);
@@ -83,9 +86,12 @@ const motion = {
   idea: (k, u, v, t) => { const o = 3.5 + 3.5 * Math.sin(t * 1.2); return [[0, 0], [0, -o], [-o * .87, o * .5], [o * .87, o * .5], [0, 0]][k].concat(1); },
   globe: (k, u, v, t) => k ? [0, -7 * clamp(Math.sin(t * 2 - k * 1.6), 0, 1), 1] : [0, 0, .55 + .45 * Math.sin(u * .09 - t * 1.4)],
   scales: (k, u, v, t) => { const a = Math.sin(t * 1.1) * .13; return k === 1 ? [...turn(u, v, 50, 22, a), 1] : k ? [0, (k === 2 ? -1 : 1) * Math.sin(a) * 37, 1] : [0, 0, 1]; },
+  flow: (k, u, v, t) => { const now = t * .8 % 4; return k === 4 ? [0, 0, .45 + .55 * clamp(Math.sin((u + v) * .16 - t * 4) * 2, 0, 1)] : [0, 0, .55 + .45 * clamp(1.4 - Math.abs(now - [0, 0, 1, 2, 0, 3][k]) * 1.2, 0, 1)]; },
+  engine: (k, u, v, t) => k === 1 ? [...turn(u, v, 50, 50, t * .35), 1] : [0, k === 3 ? Math.sin(t * 2.2) * 1.2 : 0, 1],
+  paths: (k, u, v, t) => k ? [0, 0, .38 + .62 * clamp(Math.sin(t * 1.3 - k * 2.094) * 2.4, 0, 1)] : [0, 0, 1],
   bottles: (k, u, v, t) => k ? [0, -6 * clamp(Math.sin(t * 1.9 - k * 1.05), 0, 1), 1] : [0, 0, 1]
 };
-const journeys = { insurance: ['triangle', 'tool', 'bridge'], retail: ['promotion', 'screen', 'idea'], lubricants: ['globe', 'scales', 'bottles'] };
+const journeys = { insurance: ['triangle', 'tool', 'bridge'], retail: ['promotion', 'screen', 'idea'], lubricants: ['globe', 'scales'], josloc: ['bottles', 'flow', 'engine', 'paths'] };
 /* pictures drawn dot by dot: rows of dots along a six-sided line */
 const six = (cx, cy, R, count, key, part, out) => { for (let i = 0; i < count; i++) { const u = i / count * 6, k = Math.floor(u), t = u - k, a = k * Math.PI / 3 - Math.PI / 2, b = a + Math.PI / 3; out.push([cx + mix(Math.cos(a), Math.cos(b), t) * R, cy + mix(Math.sin(a), Math.sin(b), t) * R, key, part]); } };
 const made = {
@@ -165,6 +171,7 @@ const floors = {
   insurance: (x, z, d, t) => { const u = (x - t * .16 + z * .3 + 99) % .67, on = u < .16; return [on ? .14 : 0, on ? PALE : DEEP, on ? .9 : .4]; },
   retail: (x, z, d, t) => { const lane = Math.floor(z * 4.99), u = (x - t * .16 + lane * .13 + 99) % .67, on = u < .16; return [on ? .2 : 0, on ? [AMBER, WHITE, RED, SKY, PALE][lane] : DEEP, on ? .9 : .4]; },
   lubricants: (x, z, d, t) => { const h = Math.sin(x * 5 - t * .9) * .5 + Math.sin(z * 6 + x * 2) * .5; return [h * .24, h > .55 ? AMBER : SKY, .5 + h * .3]; },
+  josloc: (x, z, d, t) => { const lane = Math.floor(x * 5 + 20), u = (z + t * .2 + lane * .23) % 1, on = u < .3; return [on ? .16 : 0, on ? [AMBER, SKY, RED][lane % 3] : DEEP, on ? .85 : .4]; },
   comb: (x, z, d, t) => { const a = (x - Math.abs(z - .5) * -.5 - t * .22 + 90) % .5, on = a < .13; return [(x + 1) * .22 + (on ? .1 : 0), on ? RED : SKY, on ? .95 : .4]; },
   envelope: (x, z, d, t) => { const h = ring(d, (t * .3) % 2, .09); return [h * .5 + Math.sin(x * 4 + t * .4) * .08, h > .4 ? RED : DEEP, .55 + h * .5]; },
   rings: (x, z, d, t) => [Math.sin(d * 15 - t * 1.1) * .22, [RED, PALE, SKY, DEEP][Math.min(3, Math.floor(d * 2.4))], .75],
@@ -185,7 +192,7 @@ const things = {
   leaf: 'M4 20C3 9 10 3 21 3C21 14 15 21 4 20ZM4 20L14 10', code: 'M8 5L1 12L8 19M16 5L23 12L16 19', store: 'M4 6A8 3 0 0 1 20 6A8 3 0 0 1 4 6V18A8 3 0 0 0 20 18V6M4 12A8 3 0 0 0 20 12', table: 'M2 4H22V20H2ZM2 10H22M9 4V20', gear: 'M10 2H14L15 6L19 4.500L21 8L18 11V13L21 16L19 19.500L15 18L14 22H10L9 18L5 19.500L3 16L6 13V11L3 8L5 4.500L9 6Z'
 };
 const airOf = {
-  '': ['umbrella', 'tag', 'drop', 'pawn', 'hexagon'], umbrella: ['cloud', 'policy', 'drop', 'cloud', 'car', 'drop'], trolley: ['tag', 'box', 'percent', 'bag'], drop: ['drop', 'barrel', 'globe'], knight: ['pawn', 'rook'], mark: ['hexagon', 'bars'], cube: ['cube', 'table', 'bars', 'gear'], comb: ['onward'], insurance: ['policy', 'car', 'cloud'], retail: ['tag', 'table', 'store', 'bag'], lubricants: ['barrel', 'globe', 'bottle'], envelope: ['letter', 'speech', 'plane'],
+  '': ['umbrella', 'tag', 'drop', 'pawn', 'hexagon'], umbrella: ['cloud', 'policy', 'drop', 'cloud', 'car', 'drop'], trolley: ['tag', 'box', 'percent', 'bag'], drop: ['drop', 'barrel', 'globe'], knight: ['pawn', 'rook'], mark: ['hexagon', 'bars'], cube: ['cube', 'table', 'bars', 'gear'], comb: ['onward'], insurance: ['policy', 'car', 'cloud'], retail: ['tag', 'table', 'store', 'bag'], lubricants: ['barrel', 'globe', 'bottle'], josloc: ['bottle', 'table', 'barrel'], envelope: ['letter', 'speech', 'plane'],
   rings: ['coin', 'tower', 'hexagon'], compass: ['flag', 'up'], shield: ['bolt', 'cloud', 'waves'], sprout: ['leaf', 'coin', 'leaf', 'up'], path: ['tower', 'up', 'flag'], briefcase: ['code', 'store', 'bars', 'table'], pencil: ['gear', 'policy', 'bars']
 };
 things.bottle = 'M9 2H15V6L19 11V22H5V11L9 6ZM5 15H19';
@@ -245,7 +252,7 @@ function field(stage, { N, scenes, box, where, lists = [], told, first, world, o
     [...list.children].forEach((li, n) => {
       const b = el.appendChild(document.createElement('button')), name = li.querySelector('b'), text = li.querySelector('span'), did = li.querySelector('em') && el.classList.contains('journey'), tools = li.querySelector('small'); b.type = 'button'; b.className = 'spot ' + (li.dataset.side || ''); b.style.setProperty('--n', n);
       b.p = +li.dataset.p; b.at = [+li.dataset.x, +li.dataset.y]; b.li = li;
-      if (told) b.innerHTML = `<span>${name.textContent}</span>`; else if (did) b.innerHTML = `<b data-short="${li.dataset.short}"><u>${name.textContent}</u></b><span class="boxes"><span class="box"><strong>What I did</strong>${tools ? `<small>${tools.textContent.split(', ').map(t => `<i>${t}</i>`).join('')}</small>` : ''}<span>${text.textContent}</span></span><span class="box gain"><strong>Business insight</strong><span>${li.querySelector('em').textContent}</span></span></span>`;
+      if (told) b.innerHTML = `<span>${name.textContent}</span>`; else if (did) b.innerHTML = `<b data-short="${li.dataset.short}"><u>${name.textContent}</u></b><span class="boxes"><span class="box"><strong>${li.dataset.did}</strong>${tools ? `<small>${tools.textContent.split(', ').map(t => `<i>${t}</i>`).join('')}</small>` : ''}<span>${text.textContent}</span></span><span class="box gain"><strong>Business insight</strong><span>${li.querySelector('em').textContent}</span></span></span>`;
       else b.innerHTML = `${el.classList.contains('cells') && n ? `<em>${n}</em>` : ''}<b${li.dataset.short ? ` data-short="${li.dataset.short}"` : ''}><u>${li.dataset.label || name.textContent}</u></b><span>${text.textContent}</span><i></i>`;
       b.onpointerenter = e => e.pointerType === 'mouse' && show(b); b.onpointerleave = () => later(); b.onfocus = () => b.matches(':focus-visible') && show(b); b.onblur = () => later();
       if (opened) b.setAttribute('aria-haspopup', 'dialog');
@@ -372,7 +379,7 @@ if (story) {
     const s = Math.min(wide - lab * 2 - 16, small ? H * (H < 560 ? .29 : .37) : stacked ? H * .46 : H * .64) / 100;
     story.style.height = H + seg() * LAST + H * .3 + 'px'; pos = clamp((stage.offsetTop - H * .2) / seg(), 0, LAST);
     /* where the pictures of a journey stand: under the title, side by side, with room for the words below */
-    const low = small && H < 560, top = Math.round(small ? low ? 34 : H * .075 : H * (stacked ? .13 : .065)), y = top + (small ? low ? 46 : 80 : stacked ? 110 : 97), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 316 : 342 : 360))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 20 : 30) }; };
+    const low = small && H < 560, top = Math.round(small ? low ? 24 : H * .055 : H * (stacked ? .13 : .065)), y = top + (small ? low ? 84 : 116 : stacked ? 110 : 97), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 300 : 336 : n > 3 ? W < 1180 ? 396 : 376 : 360))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 20 : 30) }; };
     stage.style.setProperty('--journey', top + 'px');
     return { strip, s, lab, stacked, x: stacked ? W / 2 - 50 * s : W - gut - wide / 2 - 50 * s, y: small ? H * .045 : stacked ? H * .09 : (H - 76 - 100 * s) / 2 + 13 };
   } });
