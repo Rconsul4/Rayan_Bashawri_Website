@@ -9,6 +9,10 @@ const onNavy = ['#8fb4dc', '#dbe6f0', '#ffffff', '#f9393e', '#fea52f', '#4f7fb5'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const still = matchMedia('(prefers-reduced-motion:reduce)'), night = matchMedia('(prefers-color-scheme:dark)');
+/* Arabic pages run from right to left: the page turns round, the pictures themselves do not */
+const rtl = document.documentElement.dir === 'rtl', say = document.documentElement.lang === 'ar'
+  ? { close: 'إغلاق', next: 'التالي: ', on: 'متابعة: ', of: (n, all) => `، ${n} من ${all}` }
+  : { close: 'Close', next: 'Next: ', on: 'Keep scrolling: ', of: (n, all) => `, ${n} of ${all}` };
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : night.matches; };
 
 /* ---------- the pictures ---------- */
@@ -191,8 +195,8 @@ const journey = (N, names) => {
   return {
     place(art, pal) {
       const { left, cell, y, size, line } = art.strip(names.length), k = size / 100, out = [];
-      sets.forEach(({ n, pts, s }, i) => pts.forEach(([u, v, c, piece, spare]) => { const x = left + cell * (i + .5) + (u - 50) * k, Y = y + v * k; out.push({ x, y: Y, r: s * k * .41, c: pal[c], a: spare ? 0 : 1, k: i + 1, z: .3, own: [n, piece, u, v, x, Y, k, spare] }); }));
-      for (let i = 0; i < road; i++) out.push({ x: left + (i + .5) / road * cell * names.length, y: line, r: Math.max(1, size * .011), c: pal[SKY], a: .4, k: 0, z: 0, q: [i / road] });
+      sets.forEach(({ n, pts, s }, i) => pts.forEach(([u, v, c, piece, spare]) => { const x = left + cell * ((rtl ? names.length - 1 - i : i) + .5) + (u - 50) * k, Y = y + v * k; out.push({ x, y: Y, r: s * k * .41, c: pal[c], a: spare ? 0 : 1, k: i + 1, z: .3, own: [n, piece, u, v, x, Y, k, spare] }); }));
+      for (let i = 0; i < road; i++) out.push({ x: left + ((rtl ? road - 1 - i : i) + .5) / road * cell * names.length, y: line, r: Math.max(1, size * .011), c: pal[SKY], a: .4, k: 0, z: 0, q: [i / road] });
       return tidy(out);
     },
     move(p, t) {
@@ -264,6 +268,7 @@ const surroundings = names => {
       const C = small ? 26 : Math.round(clamp(W / 26, 34, 58)), R = small ? 9 : 13, loose = small ? 16 : 40, r = seeded(21); size = small ? 34 : clamp(H * .072, 42, 62);
       entry = [[.44, .1], [.525, .06], [.61, .11], [.695, .06], [.78, .1], [.87, .06], [.965, .13], [.965, .64], [.46, .76], [.63, .78], [.8, .76]]; /* the opening: clear of the photo */
       slots = small ? [[.09, .075], [.91, .075], [.07, .3], [.93, .33], [.1, .79], [.9, .79]] : stacked ? [[.07, .06], [.3, .05], [.7, .05], [.93, .07], [.06, .5], [.94, .52], [.3, .57], [.72, .58], [.9, .7]] : [[.05, .1], [.165, .07], [.285, .12], [.395, .07], [.515, .055], [.87, .06], [.965, .13], [.965, .64], [.36, .77], [.05, .75], [.2, .78]]; all = [];
+      if (rtl) { const over = q => [1 - q[2], q[1], 1 - q[0], q[3]]; page = over(page); front = over(front); for (const set of [entry, slots]) set.forEach(q => { q[0] = 1 - q[0]; }); }
       for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) all.push({ x: ((i + (j % 2) / 2) / (C - .5)) * 2 - 1, z: j / (R - 1), late: r(), h: 0, kx: 0, ky: 0 });
       slots.forEach((_, thing) => { for (let d = 0; d < EACH; d++) all.push({ air: true, thing, d, late: r(), size: size * .031, key: [SKY, PALE, SKY, RED, SKY, AMBER][thing % 6], phase: 0 }); });
       for (let n = 0; n < loose; n++) all.push({ air: true, n, q: r(), w: r(), late: r(), size: (small ? .8 : 1.2) + r() ** 4 * (small ? 5 : 9), key: [SKY, DEEP, PALE, SKY, RED, SKY, AMBER][n % 7], phase: r() * 6.283 });
@@ -278,7 +283,7 @@ const surroundings = names => {
         } else {
           const near = p.z ** 1.6, wide = 1.04 + near * .5, X = p.x * wide, d = Math.hypot(p.x - ax, (p.z - .4) * .55), va = A(p.x, p.z, d, t), vb = f > 0 && i !== j ? B(p.x, p.z, d, t) : va;
           const h = mix(va[0], vb[0], u) + rise * Math.sin(p.x * 6 + p.z * 4 + f * 6) * .3; a = mix(va[2], vb[2], u); if (a < .02) continue;
-          a *= .55 + near * .45; key = (u > .5 ? vb : va)[1]; x = W / 2 + X * W / 2 - tilt[0] * (4 + near * 14); y = sky + (base - sky) * near - h * H * (small ? .085 : .17) * (.7 + near * .3); if (quiet < 1 && x < W * .8 && y < page[3] * H) a *= .3; r = (small ? .9 : 1.25) + near * (small ? 1 : 2);
+          a *= .55 + near * .45; key = (u > .5 ? vb : va)[1]; x = W / 2 + X * W / 2 - tilt[0] * (4 + near * 14); y = sky + (base - sky) * near - h * H * (small ? .085 : .17) * (.7 + near * .3); if (quiet < 1 && (rtl ? W - x : x) < W * .8 && y < page[3] * H) a *= .3; r = (small ? .9 : 1.25) + near * (small ? 1 : 2);
         }
         if (x < -12 || x > W + 12 || !p.air && y > base + 3) continue;
         if (pointer) { const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy) || 1; if (d < 90) { const q = (1 - d / 90) ** 2 * 26; x += dx / d * q; y += dy / d * q; } }
@@ -409,7 +414,7 @@ if (story) {
   const tall = matchMedia('(max-width:1100px) and (orientation:portrait)');
   const wave = { flat: true, place(art, pal, W, H) {
     const small = W < 760, x0 = small ? 0 : W * .382, w = W - x0, cols = N / 6, gap = w / cols, q = seeded(9), step = small ? 7 : 11, base = H - (small ? 12 : 26);
-    return tidy(Array.from({ length: N }, (_, i) => { const c = i % cols, r = Math.floor(i / cols), k = q(); return { x: x0 + (c + (r % 2 ? .75 : .25)) * gap, y: base - r * step, r: small ? .95 : 2, c: pal[k > .93 ? RED : k > .86 ? AMBER : k > .5 ? SKY : DEEP], a: 1, k: 0, z: 0, q: [c / cols, r], base: base - r * step, up: small ? 6 : 15 }; }));
+    return tidy(Array.from({ length: N }, (_, i) => { const c = i % cols, r = Math.floor(i / cols), k = q(); const x = x0 + (c + (r % 2 ? .75 : .25)) * gap; return { x: rtl ? W - x : x, y: base - r * step, r: small ? .95 : 2, c: pal[k > .93 ? RED : k > .86 ? AMBER : k > .5 ? SKY : DEEP], a: 1, k: 0, z: 0, q: [c / cols, r], base: base - r * step, up: small ? 6 : 15 }; }));
   }, move(p, t) { p.y = p.base - Math.max(0, Math.sin(p.q[0] * 9 - t * .0011)) ** 6 * p.up * (p.q[1] + 1) / 3; } };
   const around = {
     /* six trains of dots run around the seven hexagons, all the same way, and draw the big one */
@@ -432,7 +437,7 @@ if (story) {
     /* where the pictures of a journey stand: under the title, side by side, with room for the words below */
     const low = small && H < 560, top = Math.round(small ? low ? 24 : H * .055 : H * (stacked ? .13 : .065)), y = top + (small ? low ? 84 : 124 : stacked ? 110 : 97), left = small ? 12 : gut, strip = n => { const cell = (W - left * 2) / n, size = Math.round(Math.min(small ? cell - 14 : Math.min(250, cell * .78), H - y - (small ? low ? 300 : 336 : n > 3 ? W < 1180 ? 396 : 376 : 360))); return { left, cell, y, size, line: y + size + (small ? 11 : 17), words: y + size + (small ? 20 : 30) }; };
     stage.style.setProperty('--journey', top + 'px');
-    return { strip, s, lab, stacked, x: stacked ? W / 2 - 50 * s : W - gut - wide / 2 - 50 * s, y: small ? H * .045 : stacked ? H * .09 : (H - 76 - 100 * s) / 2 + 13 };
+    return { strip, s, lab, stacked, x: (stacked ? W / 2 : rtl ? gut + wide / 2 : W - gut - wide / 2) - 50 * s, y: small ? H * .045 : stacked ? H * .09 : (H - 76 - 100 * s) / 2 + 13 };
   } });
   /* the line at the foot: every picture and every step of a journey is a stop on it */
   let here = null;
@@ -500,7 +505,7 @@ if (story) {
   const card = (() => {
     const el = stage.appendChild(document.createElement('div')), small = matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)'); let on = null, back = null;
     el.className = 'detail'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'detail-name');
-    el.innerHTML = '<button class="shut" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"/></svg></button><canvas width="176" height="176" aria-hidden="true"></canvas><p class="of"></p><h3 id="detail-name" tabindex="-1"></h3><div class="body"></div><button class="on" type="button"></button>';
+    el.innerHTML = `<button class="shut" type="button" aria-label="${say.close}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"/></svg></button><canvas width="176" height="176" aria-hidden="true"></canvas><p class="of"></p><h3 id="detail-name" tabindex="-1"></h3><div class="body"></div><button class="on" type="button"></button>`;
     const [shut, pic, of, name, body, next] = el.children, g = pic.getContext('2d');
     /* the part itself, drawn again from its own dots */
     const draw = (art, part) => {
@@ -511,9 +516,9 @@ if (story) {
     const close = refocus => { if (!on) return; on = null; el.classList.remove('show'); f.keep(null); if (refocus === true) back?.focus({ preventScroll: true }); };
     const open = (b, keys) => {
       if (on === b) return close(); if (!on) back = b; on = b; const scene = steps[active - 1], all = [...b.parentNode.children], n = all.indexOf(b), after = steps[active];
-      of.textContent = `${scene.querySelector('h2').getAttribute('aria-label') || scene.querySelector('h2').textContent}, ${n + 1} of ${all.length}`; name.textContent = b.li.querySelector('b').textContent; body.replaceChildren(...b.li.querySelector('.more').cloneNode(true).childNodes);
+      of.textContent = `${scene.querySelector('h2').getAttribute('aria-label') || scene.querySelector('h2').textContent}${say.of(n + 1, all.length)}`; name.textContent = b.li.querySelector('b').textContent; body.replaceChildren(...b.li.querySelector('.more').cloneNode(true).childNodes);
       next.innerHTML = `<span></span>${scene.querySelector('.next svg')?.outerHTML || '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>'}`;
-      const title = after?.querySelector('h2'); next.hidden = n === all.length - 1 && !after; next.classList.toggle('along', n < all.length - 1); next.firstChild.textContent = n < all.length - 1 ? 'Next: ' + all[n + 1].li.querySelector('b').textContent : after ? 'Keep scrolling: ' + (title.getAttribute('aria-label') || title.textContent) : '';
+      const title = after?.querySelector('h2'); next.hidden = n === all.length - 1 && !after; next.classList.toggle('along', n < all.length - 1); next.firstChild.textContent = n < all.length - 1 ? say.next + all[n + 1].li.querySelector('b').textContent : after ? say.on + (title.getAttribute('aria-label') || title.textContent) : '';
       next.onclick = e => { e.stopPropagation(); if (n < all.length - 1) open(all[n + 1], e.detail === 0); else jump(active + 1); };
       draw(scene.dataset.art, b.p); f.keep(b); el.classList.toggle('far', b.parentNode.matches('.journey') && n === 0); /* never over its own picture */
       const r = stage.getBoundingClientRect(), q = b.getBoundingClientRect(); el.style.transformOrigin = small.matches ? '50% 100%' : `${q.x + q.width / 2 - r.x - el.offsetLeft}px ${q.y + q.height / 2 - r.y - el.offsetTop}px`;
@@ -523,12 +528,17 @@ if (story) {
     document.addEventListener('click', () => close()); document.addEventListener('keydown', e => e.key === 'Escape' && close(true));
     return { open, close };
   })();
-  const partOf = id => id === 'index' || id === '' ? 0 : first.indexOf(id) + 1;
+  const partOf = id => id === 'index' || id === '' ? 0 : /^s\d+$/.test(id) ? clamp(+id.slice(1), 0, LAST) : first.indexOf(id) + 1;
+  /* the other language opens on the same picture */
+  document.querySelector('.lang')?.addEventListener('click', e => { e.currentTarget.hash = active > 0 ? 's' + active : ''; });
   rail.forEach(b => b.onclick = () => { const k = +b.dataset.scene, n = +b.dataset.step; card.close(); if (n) f.pick(k, n); if (k !== near() || gliding) jump(k); });
   story.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); jump(+b.dataset.jump); }));
   /* links to a part of this page travel there, and an address that ends in a part opens on it */
   document.addEventListener('click', e => { const a = e.target.closest('a[href*="#"],.links a,.me'); if (!a || a.pathname !== location.pathname && !/(^|\/)index\.html$/.test(a.pathname) || a.host !== location.host) return; const id = a.hash.slice(1), k = partOf(id); if (k < 0 || k === 0 && id && id !== 'index') return; e.preventDefault(); try { history.replaceState(null, '', k ? '#' + id : location.pathname + location.search); } catch {} jump(k); });
-  const open = () => { const k = partOf(location.hash.slice(1)); if (k > 0) scrollTo({ top: stop(k), behavior: 'instant' }); };
+  const open = () => {
+    const id = location.hash.slice(1), k = partOf(id); if (k > 0) scrollTo({ top: stop(k), behavior: 'instant' });
+    if (/^s\d+$/.test(id)) try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  };
   addEventListener('hashchange', open); f.measure(); story.classList.toggle('held', !!held()); open(); read();
 }
 
